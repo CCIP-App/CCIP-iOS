@@ -17,62 +17,43 @@ struct ScheduleSearchView: View {
     @State private var searchText = ""
     @State private var searchActive = true
 
-    private let weekDayName: [LocalizedStringKey] = [
-        "SUN", "MON", "TUE", "WEN", "THR", "FRI", "SAT"
-    ]
-
     private var searchResult: [OrderedDictionary<DateInRegion, [Session]>] {
-        let texts = searchText.tirm().components(separatedBy: " ").compactMap { text in
-            let text = text.tirm()
-            return text.isEmpty ? nil : text
-        }
-        if texts.isEmpty { return schedule.sessions }  //TODO: Tokens
-        return schedule.sessions.compactMap { session in
-            var session = session
-            for (key, value) in session.elements {
-                let value = value.filter { session in
-                    for text in texts {
-                        if session.en.title.range(of: text, options: .caseInsensitive) == nil
-                            && session.zh.title.range(of: text, options: .caseInsensitive) == nil
-                        {
-                            return false
-                        }
+        let terms = searchText.searchTerms
+        if terms.isEmpty { return schedule.sessions }  //TODO: Tokens
+        return schedule.sessions.compactMap { daySessions in
+            let matches = daySessions.compactMapValues { sessions in
+                let sessions = sessions.filter { session in
+                    terms.allSatisfy { term in
+                        session.en.title.range(of: term, options: .caseInsensitive) != nil
+                            || session.zh.title.range(of: term, options: .caseInsensitive) != nil
                     }
-                    return true
                 }
-                if value.isEmpty { session[key] = nil } else { session[key] = value }
+                return sessions.isEmpty ? nil : sessions
             }
-            return session.isEmpty ? nil : session
+            return matches.isEmpty ? nil : matches
         }
-    }
-
-    private var searchIsEmpty: Bool {
-        guard !searchResult.isEmpty else { return true }
-        for daySessions in searchResult {
-            if daySessions.isEmpty { return true }
-        }
-        return false
     }
 
     var body: some View {
+        let searchResult = searchResult
         Group {
             //TODO: Tokens
-            if !searchIsEmpty {
+            if !searchResult.isEmpty {
                 Form {
                     ForEach(searchResult, id: \.self) { result in
                         ForEach(result.elements.indices, id: \.self) { index in
                             Section {
                                 ForEach(result.values[index]) { session in
                                     Button {
-                                        self.router.forward(ScheduleDestinations.session(session))
+                                        router.forward(ScheduleDestinations.session(session))
                                     } label: {
                                         SessionOverView(session: session)
                                     }
                                 }
                             } header: {
                                 if index == 0 {
-                                    Text("\(result.keys[index].month)/\(result.keys[index].day) ")
-                                        + Text(weekDayName[result.keys[index].weekday - 1])
+                                    let date = result.keys[index]
+                                    Text("\(date.month)/\(date.day) ") + Text(date.weekdayName)
                                 }
                             }
                         }

@@ -12,19 +12,17 @@ import QRCode
 
 struct TicketView: View {
 
-    @EnvironmentObject var EventStore: EventStore
+    @EnvironmentObject private var event: EventStore
     @State private var isTokenVisible = false
     @State private var isSignOutAlertPresented = false
-    @State private var qrCodeUIImage = UIImage()
     @State private var walletPass: PKPass?
     @State private var defaultBrightness = UIScreen.main.brightness
-    @AppStorage("AutoAdjustTicketBirghtness") var autoAdjustTicketBirghtness = true
-    @Environment(\.scenePhase) var scenePhase
-    @Environment(\.colorScheme) var colorScheme
+    @AppStorage("AutoAdjustTicketBirghtness") private var autoAdjustBrightness = true  // Key kept misspelled to preserve the setting
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack {
-            if let token = EventStore.token {
+            if let token = event.token {
                 VStack(spacing: 0) {
                     Form {
                         Section() {
@@ -71,7 +69,7 @@ struct TicketView: View {
                                 Label("Copy Token", systemImage: "square.on.square")
                             }
                         }
-                        
+
                         if let walletPass {
                             AddPassToWalletButton([walletPass]) { _ in }
                                 .addPassToWalletButtonStyle(.black)
@@ -79,19 +77,19 @@ struct TicketView: View {
                                 .listRowInsets(EdgeInsets())
                         }
                     }
-                    .onAppear { AutoAdjustBrightness() }
-                    .onDisappear { ResetBrightness() }
+                    .onAppear { raiseBrightness() }
+                    .onDisappear { resetBrightness() }
                     .onChange(of: scenePhase) {
                         if scenePhase == .active {
-                            AutoAdjustBrightness()
+                            raiseBrightness()
                         } else {
-                            ResetBrightness()
+                            resetBrightness()
                         }
                     }
 
-                    Toggle("Auto-Brighten", isOn: $autoAdjustTicketBirghtness)
-                        .onChange(of: autoAdjustTicketBirghtness) {
-                            if autoAdjustTicketBirghtness {
+                    Toggle("Auto-Brighten", isOn: $autoAdjustBrightness)
+                        .onChange(of: autoAdjustBrightness) {
+                            if autoAdjustBrightness {
                                 self.defaultBrightness = UIScreen.main.brightness
                                 UIScreen.main.brightness = 1
                             } else { UIScreen.main.brightness = defaultBrightness }
@@ -100,47 +98,43 @@ struct TicketView: View {
                         .padding([.bottom, .top], 10)
                         .background(.sectionBackground)
                 }
-                .task { try? await EventStore.loadAttendee() }
-                .task { walletPass = await EventStore.loadWalletPass() }
+                .task { try? await event.loadAttendee() }
+                .task { walletPass = await event.loadWalletPass() }
                 .toolbar {
-                    if let displayText = EventStore.config.feature(.ticket)?.title {
+                    if let displayText = event.config.feature(.ticket)?.title {
                         ToolbarItem(placement: .principal) {
                             Text(displayText.localized()).font(.headline)
                         }
                     }
 
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        if EventStore.token != nil {
-                            Button(action: {
-                                isSignOutAlertPresented.toggle()
-                            }) { Text(LocalizedStringKey("Sign Out")).foregroundColor(.red) }
+                        Button { isSignOutAlertPresented = true } label: {
+                            Text("Sign Out").foregroundColor(.red)
                         }
                     }
                 }
             } else {
                 RedeemTokenView()
-                    .navigationTitle(EventStore.config.feature(.ticket)?.title.localized() ?? "Ticket")
+                    .navigationTitle(event.config.feature(.ticket)?.title.localized() ?? "Ticket")
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
-
-
         .alert("Are you sure you want to sign out?", isPresented: $isSignOutAlertPresented) {
             Button("Sign Out", role: .destructive) {
-                self.EventStore.signOut()
+                event.signOut()
             }
             Button("Cancel", role: .cancel) { }
         }
         .trackScreen("TicketView")
     }
 
-    private func AutoAdjustBrightness() {
-        if autoAdjustTicketBirghtness {
+    private func raiseBrightness() {
+        if autoAdjustBrightness {
             UIScreen.main.brightness = 1
         }
     }
-    private func ResetBrightness() {
-        if autoAdjustTicketBirghtness {
+    private func resetBrightness() {
+        if autoAdjustBrightness {
             UIScreen.main.brightness = defaultBrightness
         }
     }

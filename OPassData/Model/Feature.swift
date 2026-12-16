@@ -31,6 +31,10 @@ enum FeatureType: String, Hashable, Codable {
     case fastpass, ticket, schedule, announcement, wifi, telegram, im, puzzle, venue, sponsors, staffs, webview
 }
 
+extension Feature: Identifiable {
+    var id: Self { self }
+}
+
 extension Feature {
     @inline(__always)
     var isWeb: Bool {
@@ -80,28 +84,20 @@ extension Feature {
         return Image(uiImage: uiImage)
     }
 
-    @inline(__always)
+    /// The feature's URL with its `{token}`, `{public_token}` and `{role}` placeholders filled in.
     func url(token: String?, role: String?) -> URL? {
-        guard var url = url else { return nil }
-        guard let paramsRegex = try? NSRegularExpression(pattern: "(\\{[^\\}]+\\})", options: .caseInsensitive) else { return nil }
-        let matches = paramsRegex.matches(in: url, options: .reportProgress, range: NSRange(location: 0, length: url.count))
-        for m in stride(from: matches.count, to: 0, by: -1) {
-            let range = Range(matches[m - 1].range(at: 1), in: url)!
-            let param = url[range]
-            switch param {
+        guard let url else { return nil }
+        return URL(string: url.replacing(#/\{[^}]+\}/#) { match in
+            switch match.output {
             case "{token}":
-                url = url.replacingOccurrences(of: param, with: token ?? "")
+                return token ?? ""
             case "{public_token}":
-                url = url.replacingOccurrences(
-                    of: param,
-                    with: token?.data(using: .utf8)?.sha1() ?? ""
-                )
+                return token.map { Data($0.utf8).sha1() } ?? ""
             case "{role}":
-                url = url.replacingOccurrences(of: param, with: role ?? "")
+                return role ?? ""
             default:
-                url = url.replacingOccurrences(of: param, with: "")
+                return ""
             }
-        }
-        return URL(string: url)
+        })
     }
 }

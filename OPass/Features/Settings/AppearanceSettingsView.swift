@@ -86,57 +86,14 @@ private struct ScheduleOptions: View {
     var body: some View {
         if dimPastSession {
             List {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text("OPass Room 1")
-                                .font(.caption2)
-                                .padding(.vertical, 1)
-                                .padding(.horizontal, 8)
-                                .foregroundColor(.white)
-                                .background(.blue)
-                                .cornerRadius(5)
+                SampleSessionRow(room: "OPass Room 1", title: "Past Session", startHour: sampleTimeHour[0], endHour: sampleTimeHour[1])
+                    .opacity(pastSessionOpacity)
+                    .background(.sectionBackground)
+                    .cornerRadius(8)
 
-                            Text(String(format: "%d:00 ~ %d:00", sampleTimeHour[0], sampleTimeHour[1]))
-                                .foregroundColor(.gray)
-                                .font(.footnote)
-                        }
-                        Text("Past Session")
-                            .lineLimit(2)
-                    }
-
-                    .opacity(self.dimPastSession ? self.pastSessionOpacity : 1)
-                    .padding(.horizontal, 5)
-                    .padding(10)
-                    Spacer()
-                }
-                .background(.sectionBackground)
-                .cornerRadius(8)
-
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text("OPass Room 2")
-                                .font(.caption2)
-                                .padding(.vertical, 1)
-                                .padding(.horizontal, 8)
-                                .foregroundColor(.white)
-                                .background(.blue)
-                                .cornerRadius(5)
-
-                            Text(String(format: "%d:00 ~ %d:00", sampleTimeHour[2], sampleTimeHour[3]))
-                                .foregroundColor(.gray)
-                                .font(.footnote)
-                        }
-                        Text("Future Session")
-                            .lineLimit(2)
-                    }
-                    .padding(.horizontal, 5)
-                    .padding(10)
-                    Spacer()
-                }
-                .background(.sectionBackground)
-                .cornerRadius(8)
+                SampleSessionRow(room: "OPass Room 2", title: "Future Session", startHour: sampleTimeHour[2], endHour: sampleTimeHour[3])
+                    .background(.sectionBackground)
+                    .cornerRadius(8)
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -155,6 +112,36 @@ private struct ScheduleOptions: View {
                 label: {}
             )
         }
+    }
+}
+
+private struct SampleSessionRow: View {
+    let room: LocalizedStringKey
+    let title: LocalizedStringKey
+    let startHour: Int
+    let endHour: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(room)
+                    .font(.caption2)
+                    .padding(.vertical, 1)
+                    .padding(.horizontal, 8)
+                    .foregroundColor(.white)
+                    .background(.blue)
+                    .cornerRadius(5)
+
+                Text(verbatim: "\(startHour):00 ~ \(endHour):00")
+                    .foregroundColor(.gray)
+                    .font(.footnote)
+            }
+            Text(title)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 5)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

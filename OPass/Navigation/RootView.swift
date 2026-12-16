@@ -38,13 +38,13 @@ struct RootView: View {
     @ToolbarContentBuilder
     var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
-            SFButton(systemName: "rectangle.stack") {
+            SFButton("Select Event", systemName: "rectangle.stack") {
                 presentEventList = true
             }
         }
 
         ToolbarItem(placement: .navigationBarTrailing) {
-            SFButton(systemName: "gearshape") {
+            SFButton("Settings", systemName: "gearshape") {
                 router.forward(RootDestinations.settings)
             }
         }

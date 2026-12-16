@@ -6,50 +6,44 @@
 //  2025 OPass.
 //
 
-import SwiftUI
 import EventKitUI
+import SwiftUI
 
+/// The system editor for adding a session to the calendar.
+/// It runs outside of the app, so it needs no permission to access the calendar.
 struct EventEditView: UIViewControllerRepresentable {
+    let session: Session
+    @Environment(\.dismiss) private var dismiss
+
     func makeCoordinator() -> Coordinator {
-        return Coordinator(self)
+        return Coordinator { dismiss() }
     }
 
-    @Environment(\.presentationMode) var presentationMode
-
-    let eventStore: EKEventStore
-    let event: EKEvent?
-
-    func makeUIViewController(context: UIViewControllerRepresentableContext<EventEditView>) -> EKEventEditViewController {
-
-        let eventEditViewController = EKEventEditViewController()
-        eventEditViewController.eventStore = eventStore
-
-        if let event = event {
-            eventEditViewController.event = event
-        }
-        eventEditViewController.editViewDelegate = context.coordinator
-
-        return eventEditViewController
+    func makeUIViewController(context: Context) -> EKEventEditViewController {
+        let eventStore = EKEventStore()
+        let controller = EKEventEditViewController()
+        controller.eventStore = eventStore
+        controller.event = eventStore.createEvent(
+            title: session.localized().title,
+            startDate: session.start.date,
+            endDate: session.end.date,
+            alertOffset: -300  // T minus 5 minutes
+        )
+        controller.editViewDelegate = context.coordinator
+        return controller
     }
 
-    func updateUIViewController(_ uiViewController: EKEventEditViewController, context: UIViewControllerRepresentableContext<EventEditView>) {
-
-    }
+    func updateUIViewController(_ controller: EKEventEditViewController, context: Context) {}
 
     class Coordinator: NSObject, EKEventEditViewDelegate {
-        let parent: EventEditView
+        private let onComplete: () -> Void
 
-        init(_ parent: EventEditView) {
-            self.parent = parent
+        init(onComplete: @escaping () -> Void) {
+            self.onComplete = onComplete
         }
 
         func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) {
-            parent.presentationMode.wrappedValue.dismiss()
-
-            if action != .canceled {
-                NotificationCenter.default.post(name: .EKEventStoreChanged, object: nil)
-            }
+            onComplete()
         }
     }
 }
-

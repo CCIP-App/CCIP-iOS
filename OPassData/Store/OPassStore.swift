@@ -60,8 +60,8 @@ extension OPassStore {
     func signinCurrentEvent(with token: String) async throws -> Bool {
         guard let eventId = self.eventId else { return false }
         do {
-            if eventId == event?.id {
-                return try await event!.redeem(token: token)
+            if let event, event.id == eventId {
+                return try await event.redeem(token: token)
             }
             let config = try await APIManager.fetchConfig(for: eventId)
             let eventModel = EventStore(config)
@@ -72,7 +72,7 @@ extension OPassStore {
             throw APIManager.LoadError.forbidden
         } catch APIManager.LoadError.invalidURL(url: let url) {
             logger.error("\(url.string) is invalid, eventId is possibly wrong")
-        } catch APIManager.LoadError.fetchFaild(cause: let cause) {
+        } catch APIManager.LoadError.fetchFailed(cause: let cause) {
             logger.error("Data fetch failed. \n Caused by: \(cause.localizedDescription)")
         } catch { logger.error("Error: \(error.localizedDescription)") }
         return false

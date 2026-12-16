@@ -18,16 +18,6 @@ extension View {
             .onAppear { Crashlytics.crashlytics().setCustomValue(name, forKey: "current_screen") }
     }
 
-    func LocalizeIn<T>(zh: T, en: T) -> T {
-        if Bundle.main.preferredLocalizations[0] ==  "zh-Hant" { return zh }
-        return en
-    }
-
-    @ViewBuilder //Use this at last resort. It's bad in SwiftUI.
-    func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
-        if condition { transform(self) }
-        else { self }
-    }
     @ViewBuilder
     func alert(_ titleKey: LocalizedStringKey, message: LocalizedStringKey? = nil, isPresented: Binding<Bool>) -> some View {
         if let message = message {

@@ -14,7 +14,7 @@ struct WiFiView: View {
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack {
                 if let wifi = feature.wifi {
                     Form {
@@ -25,7 +25,7 @@ struct WiFiView: View {
                                 HStack {
                                     VStack(alignment: .leading) {
                                         Text(wifiDetail.ssid)
-                                            .foregroundColor(.black)
+                                            .foregroundStyle(Color.primary)
                                         Text(wifiDetail.password)
                                             .foregroundColor(.gray)
                                             .font(.footnote)
@@ -42,7 +42,7 @@ struct WiFiView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(LocalizedStringKey("Close")) {
+                    Button("Close") {
                         dismiss()
                     }
                 }
@@ -51,11 +51,3 @@ struct WiFiView: View {
         .trackScreen("WiFiView")
     }
 }
-
-//#if DEBUG
-//struct WiFiView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        WiFiView(EventStore: store.mock().eventList[5])
-//    }
-//}
-//#endif

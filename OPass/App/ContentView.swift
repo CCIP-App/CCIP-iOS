@@ -13,10 +13,9 @@ struct ContentView: View {
     @Binding var url: URL?
     @EnvironmentObject var store: OPassStore
     @EnvironmentObject private var appDelegate: AppDelegate
-    @StateObject private var router = Router()
     @State private var error: Error?
     @State private var presentHttp403Alert = false
-    @State private var presentInvaildUrlAlert = false
+    @State private var presentInvalidUrlAlert = false
 
     // MARK: - Views
     var body: some View {
@@ -36,8 +35,8 @@ struct ContentView: View {
                     }
             case .signin(let url):
                 ProgressView("SIGNING IN")
-                    .task { await parseUniversalLink(url) }
-                    .alert("Invalid URL", isPresented: $presentInvaildUrlAlert) {
+                    .task { await openSignInLink(url) }
+                    .alert("Invalid URL", isPresented: $presentInvalidUrlAlert) {
                         Button("OK", role: .cancel) { self.url = nil }
                     } message: {
                         Text("You have an invalid URL or the token is incorrect.")
@@ -85,10 +84,7 @@ extension ContentView {
     }
 
     private var viewState: ViewState {
-        if let url = url {
-            DispatchQueue.main.async { error = nil }
-            return .signin(url)
-        }
+        if let url { return .signin(url) }
         guard error == nil else { return .error }
         guard let eventID = store.eventId else { return .empty }
         guard let event = store.event, eventID == event.id else { return .loading }
@@ -106,22 +102,14 @@ extension ContentView {
         }
     }
 
-    private func parseUniversalLink(_ url: URL) async {
-        // Parse
-        var prasedUrl = url
-        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-           let linkParam = components.queryItems?.first(where: { $0.name == "link" })?.value,
-           let decodedLink = linkParam.removingPercentEncoding,
-           let linkURL = URL(string: decodedLink) {
-            prasedUrl = linkURL
-        }
-        let params = URLComponents(url: prasedUrl, resolvingAgainstBaseURL: false)?.queryItems
+    /// Selects the event of a sign-in link and signs in with its token.
+    private func openSignInLink(_ url: URL) async {
+        error = nil
+        let link = SignInLink(url)
 
         // Select Event
-        guard let eventId = params?.first(where: { $0.name == "event_id" })?.value else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.presentInvaildUrlAlert = true
-            }
+        guard let eventId = link.eventId else {
+            await present($presentInvalidUrlAlert)
             return
         }
         let originalEvent = store.eventId
@@ -130,39 +118,33 @@ extension ContentView {
         // Load Event
         if eventId != store.event?.id {
             store.eventLogo = nil
-            do { try await store.loadEvent() }
-            catch {
+            do { try await store.loadEvent() } catch {
                 store.eventId = originalEvent
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                    self.presentInvaildUrlAlert = true
-                }
+                await present($presentInvalidUrlAlert)
                 return
             }
         }
 
         // Signin
-        guard let token = params?.first(where: { $0.name == "token" })?.value else {
-            DispatchQueue.main.async {
-                self.url = nil
-            }
+        guard let token = link.token else {
+            self.url = nil
             return
         }
         do {
             if try await store.signinCurrentEvent(with: token) {
-                DispatchQueue.main.async { self.url = nil }
-                return
+                self.url = nil
+            } else {
+                await present($presentInvalidUrlAlert)
             }
-        } catch APIManager.LoadError.forbidden {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.presentHttp403Alert = true
-            }
-            return
-        } catch {}
-
-        // Error
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            self.presentInvaildUrlAlert = true
+        } catch {
+            await present(LoadFailure(error) == .forbidden ? $presentHttp403Alert : $presentInvalidUrlAlert)
         }
+    }
+
+    /// Presents an alert once the sheets that were open when the link arrived are dismissed.
+    private func present(_ alert: Binding<Bool>) async {
+        try? await Task.sleep(for: .seconds(1))
+        alert.wrappedValue = true
     }
 }
 

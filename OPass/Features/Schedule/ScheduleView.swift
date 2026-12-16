@@ -10,15 +10,6 @@ import OrderedCollections
 import SwiftDate
 import SwiftUI
 
-struct ScheduleFilter: Hashable {
-    var speaker: Set<String> = []
-    var type: Set<String> = []
-    var room: Set<String> = []
-    var tag: Set<String> = []
-    var liked = false
-    var count = 0
-}
-
 struct ScheduleContainerView: View {
     @EnvironmentObject private var event: EventStore
 
@@ -50,17 +41,11 @@ struct ScheduleContainerView: View {
 
     private var filteredSessions: [OrderedDictionary<DateInRegion, [Session]>]? {
         guard let allSessions = event.schedule?.sessions else { return nil }
-        guard filters.count != 0 else { return allSessions }
+        guard !filters.isEmpty else { return allSessions }
+        let likedSessions = Set(event.likedSessions)
         return allSessions.map { daySessions in
             daySessions.compactMapValues { sessions in
-                let sessions = sessions.filter { session in
-                    if !filters.speaker.isEmpty, filters.speaker.isDisjoint(with: session.speakers) { return false }
-                    if !filters.type.isEmpty, let type = session.type, !filters.type.contains(type) { return false }
-                    if !filters.room.isEmpty, !filters.room.contains(session.room) { return false }
-                    if !filters.tag.isEmpty, filters.tag.isDisjoint(with: session.tags) { return false }
-                    if filters.liked, !event.likedSessions.contains(session.id) { return false }
-                    return true
-                }
+                let sessions = sessions.filter { filters.matches($0, isLiked: likedSessions.contains($0.id)) }
                 return sessions.isEmpty ? nil : sessions
             }
         }
@@ -177,19 +162,15 @@ struct ScheduleView: View {
     private func sessionList(_ sessions: OrderedDictionary<DateInRegion, [Session]>) -> some View {
         ScrollView(.vertical) {
             LazyVStack {
-                ForEach(sessions.keys, id: \.self) {
-                    header in
+                ForEach(sessions.values, id: \.first?.start) { sessions in
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(
-                            0..<sessions[header]!.count,
-                            id: \.self
-                        ) { index in
+                        ForEach(sessions) { session in
                             VStack(spacing: 0) {
-                                if index != 0 { Divider() }
+                                if session.id != sessions.first?.id { Divider() }
                                 Button {
-                                    self.router.forward(ScheduleDestinations.session(sessions[header]![index]))
+                                    router.forward(ScheduleDestinations.session(session))
                                 } label: {
-                                    SessionOverView(session: sessions[header]![index])
+                                    SessionOverView(session: session)
                                         .padding(.vertical, 10)
                                         .padding(.horizontal, 15)
                                 }
@@ -230,6 +211,7 @@ struct ScheduleView: View {
                 HStack {
                     NavigationLink(value: ScheduleDestinations.search(schedule)) {
                         Image(systemName: "magnifyingglass")
+                            .accessibilityLabel(Text("Search"))
                     }
 
                     FilterMenuView(schedule: schedule, filters: $filters)
@@ -245,9 +227,6 @@ private struct SelectDayView: View {
     @Binding var selectedDay: Int?
     let sessions: [OrderedDictionary<DateInRegion, [Session]>]
     private let colorGray = SIMD2<Float16>(0.55686, 0.57647)
-    private let weekDayName: [LocalizedStringKey] = [
-        "SUN", "MON", "TUE", "WEN", "THR", "FRI", "SAT"
-    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -258,11 +237,11 @@ private struct SelectDayView: View {
                     } label: {
                         HStack {
                             Text("\(sessions[index].keys[0].month)/\(sessions[index].keys[0].day)")
-                            Text(weekDayName[sessions[index].keys[0].weekday - 1])
+                            Text(sessions[index].keys[0].weekdayName)
                         }
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.medium)
-                        .foregroundColor(caculateColor(index))
+                        .foregroundColor(titleColor(index))
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, 11)
                         .padding(.top, 3)
@@ -287,7 +266,7 @@ private struct SelectDayView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func caculateColor(_ index: Int) -> Color {
+    private func titleColor(_ index: Int) -> Color {
         let factor = Float16(
             min(abs(Float32(tabProgress) - (Float32(index) / Float32(sessions.count - 1))) / (1.0 / Float32(sessions.count - 1)), 1.0))
         let color = colorGray * factor + Float16(colorScheme == .dark ? 1 : 0) * (1.0 - factor)
@@ -303,207 +282,78 @@ private struct OffsetKey: PreferenceKey {
 }
 
 private struct FilterMenuView: View {
-    @State var schedule: Schedule
+    let schedule: Schedule
     @Binding var filters: ScheduleFilter
-    @State private var filterOption: Int?
-    @State private var searchText = ""
-    @Environment(\.colorScheme) var colorScheme
+    @State private var presentedOption: ScheduleFilter.Option?
+
     var body: some View {
         Menu {
-            VStack {
+            Button {
+                filters.liked.toggle()
+            } label: {
+                Label("Favorite", systemImage: "heart")
+                    .symbolVariant(filters.liked ? .fill : .none)
+            }
+            ForEach(ScheduleFilter.Option.allCases.filter { !$0.choices(in: schedule).isEmpty }) { option in
                 Button {
-                    filters.count += filters.liked ? -1 : 1
-                    filters.liked.toggle()
+                    presentedOption = option
                 } label: {
-                    Label("Favorite", systemImage: "heart")
-                        .symbolVariant(filters.liked ? .fill : .none)
+                    Label(String(localized: option.title), systemImage: option.symbol)
+                        .symbolVariant(filters[option].isEmpty ? .none : .fill)
                 }
-                if !schedule.speakers.isEmpty {
-                    Button {
-                        filterOption = 0
-                    } label: {
-                        Label("Speakers", systemImage: "person")
-                            .symbolVariant(filters.speaker.isEmpty ? .none : .fill)
-                    }
-                }
-                if !schedule.types.isEmpty {
-                    Button {
-                        filterOption = 1
-                    } label: {
-                        Label("Types", systemImage: "signpost.right")
-                            .symbolVariant(filters.type.isEmpty ? .none : .fill)
-                    }
-                }
-                if !schedule.rooms.isEmpty {
-                    Button {
-                        filterOption = 2
-                    } label: {
-                        Label("Places", systemImage: "map")
-                            .symbolVariant(filters.room.isEmpty ? .none : .fill)
-                    }
-                }
-                if !schedule.tags.isEmpty {
-                    Button {
-                        filterOption = 3
-                    } label: {
-                        Label("Tags", systemImage: "tag")
-                            .symbolVariant(filters.tag.isEmpty ? .none : .fill)
-                    }
-                }
+            }
+            if !filters.isEmpty {
                 Section {
-                    if filters.count != 0 {
-                        Button(role: .destructive) {
-                            filters = .init()
-                        } label: {
-                            Label("Erase All Filters", systemImage: "eraser.fill")
-                        }
+                    Button(role: .destructive) {
+                        filters = .init()
+                    } label: {
+                        Label("Erase All Filters", systemImage: "eraser.fill")
                     }
                 }
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
-                .symbolVariant(filters.count == 0 ? .none : .fill)
+                .symbolVariant(filters.isEmpty ? .none : .fill)
         }
-        .sheet(item: $filterOption) { FilterSheetView(of: $0, with: schedule, filters: $filters) }
+        .sheet(item: $presentedOption) { FilterSheetView(option: $0, schedule: schedule, filters: $filters) }
     }
 }
-struct FilterSheetView: View {
-    let option: Int
+
+private struct FilterSheetView: View {
+    let option: ScheduleFilter.Option
     let schedule: Schedule
     @Binding var filters: ScheduleFilter
     @State private var searchText = ""
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
-    private let optionTitle: [String.LocalizationValue] = ["Speakers", "Types", "Places", "Tags"]
-    init(of option: Int, with schedule: Schedule, filters: Binding<ScheduleFilter>) {
-        self.option = option
-        self.schedule = schedule
-        self._filters = filters
-    }
-    var body: some View {
-        NavigationStack {
-            List {
-                Group {
-                    switch option {
-                    case 0:
-                        ForEach(
-                            schedule.speakers.elements.filter {
-                                if searchQuery.isEmpty { return true }
-                                for text in searchQuery {
-                                    if $0.value.localized().name.range(of: text, options: .caseInsensitive) != nil {
-                                        return true
-                                    }
-                                }
-                                return false
-                            }, id: \.key
-                        ) { element in
-                            Button {
-                                if filters.speaker.contains(element.key) {
-                                    filters.count -= 1
-                                    filters.speaker.remove(element.key)
-                                } else {
-                                    filters.count += 1
-                                    filters.speaker.insert(element.key)
-                                }
-                            } label: {
-                                Label(
-                                    element.value.localized().name,
-                                    systemImage: filters.speaker.contains(element.key) ? "checkmark.circle.fill" : "circle"
-                                )
-                            }
 
-                        }
-                    case 1:
-                        ForEach(
-                            schedule.types.elements.filter {
-                                if searchQuery.isEmpty { return true }
-                                for text in searchQuery {
-                                    if $0.value.localized().name.range(of: text, options: .caseInsensitive) != nil {
-                                        return true
-                                    }
-                                }
-                                return false
-                            }, id: \.key
-                        ) { element in
-                            Button {
-                                if filters.type.contains(element.key) {
-                                    filters.count -= 1
-                                    filters.type.remove(element.key)
-                                } else {
-                                    filters.count += 1
-                                    filters.type.insert(element.key)
-                                }
-                            } label: {
-                                Label(
-                                    element.value.localized().name,
-                                    systemImage: filters.type.contains(element.key) ? "checkmark.circle.fill" : "circle"
-                                )
-                            }
-                        }
-                    case 2:
-                        ForEach(
-                            schedule.rooms.elements.filter {
-                                if searchQuery.isEmpty { return true }
-                                for text in searchQuery {
-                                    if $0.value.localized().name.range(of: text, options: .caseInsensitive) != nil {
-                                        return true
-                                    }
-                                }
-                                return false
-                            }, id: \.key
-                        ) { element in
-                            Button {
-                                if filters.room.contains(element.key) {
-                                    filters.count -= 1
-                                    filters.room.remove(element.key)
-                                } else {
-                                    filters.count += 1
-                                    filters.room.insert(element.key)
-                                }
-                            } label: {
-                                Label(
-                                    element.value.localized().name,
-                                    systemImage: filters.room.contains(element.key) ? "checkmark.circle.fill" : "circle"
-                                )
-                            }
-                        }
-                    default:
-                        ForEach(
-                            schedule.tags.elements.filter {
-                                if searchQuery.isEmpty { return true }
-                                for text in searchQuery {
-                                    if $0.value.localized().name.range(of: text, options: .caseInsensitive) != nil {
-                                        return true
-                                    }
-                                }
-                                return false
-                            }, id: \.key
-                        ) { element in
-                            Button {
-                                if filters.tag.contains(element.key) {
-                                    filters.count -= 1
-                                    filters.tag.remove(element.key)
-                                } else {
-                                    filters.count += 1
-                                    filters.tag.insert(element.key)
-                                }
-                            } label: {
-                                Label(
-                                    element.value.localized().name,
-                                    systemImage: filters.tag.contains(element.key) ? "checkmark.circle.fill" : "circle"
-                                )
-                            }
-                        }
-                    }
+    private var choices: [(id: String, name: String)] {
+        let terms = searchText.searchTerms
+        let choices = option.choices(in: schedule)
+        if terms.isEmpty { return choices }
+        return choices.filter { choice in
+            terms.contains { choice.name.range(of: $0, options: .caseInsensitive) != nil }
+        }
+    }
+
+    var body: some View {
+        let title = String(localized: option.title)
+        NavigationStack {
+            List(choices, id: \.id) { choice in
+                let isSelected = filters[option].contains(choice.id)
+                Button {
+                    filters.toggle(choice.id, of: option)
+                } label: {
+                    Label(choice.name, systemImage: isSelected ? "checkmark.circle.fill" : "circle")
                 }
-                .foregroundStyle(colorScheme == .dark ? .white : .black)
+                .foregroundStyle(Color.primary)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
-            .navigationTitle("Filter by \(String(localized: optionTitle[option]))")
+            .navigationTitle("Filter by \(title)")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Filter \(String(localized: optionTitle[option]).localizedLowercase)"
+                prompt: "Filter \(title.localizedLowercase)"
             )
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -515,17 +365,24 @@ struct FilterSheetView: View {
             }
         }
     }
-    private var searchQuery: [String] {
-        return searchText.tirm().components(separatedBy: " ").compactMap { text in
-            let text = text.tirm()
-            return text.isEmpty ? nil : text
+}
+
+extension ScheduleFilter.Option {
+    fileprivate var title: String.LocalizationValue {
+        switch self {
+        case .speaker: "Speakers"
+        case .type: "Types"
+        case .room: "Places"
+        case .tag: "Tags"
         }
     }
-}
-// MARK: - Helper Extensions
-extension Int: @retroactive Identifiable {
-    public typealias ID = Int
-    public var id: Int {
-        return self
+
+    fileprivate var symbol: String {
+        switch self {
+        case .speaker: "person"
+        case .type: "signpost.right"
+        case .room: "map"
+        case .tag: "tag"
+        }
     }
 }

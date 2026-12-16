@@ -13,7 +13,7 @@ struct EventView: View {
     @EnvironmentObject private var event: EventStore
     @EnvironmentObject private var router: Router
     @Environment(\.colorScheme) private var colorScheme
-    @State private var presentWifi = false
+    @State private var wifiFeature: Feature?
 
     // MARK: - Views
     var body: some View {
@@ -31,6 +31,7 @@ struct EventView: View {
         .scrollContentBackground(.hidden)
         .background(.sectionBackground)
         .toolbar { toolbar }
+        .sheet(item: $wifiFeature) { WiFiView(feature: $0) }
         .contentMargins(.top, 10)
         .trackScreen("EventView")
     }
@@ -62,7 +63,7 @@ struct EventView: View {
 
     private var featureGrid: some View {
         let spacing = UIApplication.size.width * 0.0545454
-        let features = event.avaliableFeatures
+        let features = event.availableFeatures
         return VStack(spacing: 8) {
             ForEach(Array(stride(from: 0, to: features.count, by: 4)), id: \.self) { start in
                 HStack(alignment: .top, spacing: spacing) {
@@ -121,7 +122,6 @@ struct EventView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .sheet(isPresented: $presentWifi) { WiFiView(feature: feature) }
     }
 
     @ToolbarContentBuilder
@@ -154,7 +154,7 @@ struct EventView: View {
             if let wifi = feature.wifi, wifi.count == 1 {
                 NEHotspot.ConnectWiFi(SSID: wifi[0].ssid, withPass: wifi[0].password)
             } else {
-                presentWifi = true
+                wifiFeature = feature
             }
         case .telegram:
             if let urlString = feature.url, let url = URL(string: urlString) {

@@ -6,32 +6,25 @@
 //  2026 OPass.
 //
 
-import SwiftUI
-import EventKit
 import SwiftDate
+import SwiftUI
 import Translation
-import UserNotifications
-import OrderedCollections
 
 struct SessionView: View {
     let session: Session
 
     @EnvironmentObject private var event: EventStore
-    @State private var isCalendarAlertPresented = false
     @State private var isEventEditViewPresented = false
     @State private var isNavigationTitlePresented = false
     @State private var presentNotifiedAlert = false
     @State private var navigationY_Coordinate: CGFloat = .zero
     @AppStorage("NotifiedAlert") private var notifiedAlert = true
-    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("HapticFeedback") private var hapticFeedback = true
     @Environment(\.scenePhase) private var scenePhase
-    @State private var pendNotified = false
-    private var eventStore = EKEventStore()
-    private var isLiked: Bool {
-        self.event.likedSessions.contains(session.id)
-    }
+    /// Whether the user went to Settings to allow notifications for this session.
+    @State private var isReminderPending = false
 
-    init(session: Session) { self.session = session }
+    private var isLiked: Bool { event.isLiked(session) }
 
     var body: some View {
         ScrollView {
@@ -58,25 +51,7 @@ struct SessionView: View {
                         .padding(.vertical)
 
                     VStack(spacing: 10) {
-                        if let type = session.type {
-                            TypeSection(name: event.schedule?.types[type]?.localized().name ?? type)
-                                .background(.sectionBackground)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
-
-                        PlaceSection(name: event.schedule?.rooms[session.room]?.localized().name ?? session.room)
-                            .background(.sectionBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                        TimeSection(session: session)
-                            .background(.sectionBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                        if let broadcast = session.broadcast, broadcast.isNotEmpty {
-                            BroadcastSection(event.schedule, broadcast: broadcast)
-                                .background(.sectionBackground)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
+                        infoRows
                     }
                 }
                 .padding(.horizontal, 16)
@@ -107,70 +82,39 @@ struct SessionView: View {
 
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
-                    SFButton(systemName: "heart\(isLiked ? ".fill" : "")") {
-                        UNUserNotificationCenter.current().getNotificationSettings { settings in
-                            if settings.authorizationStatus == .authorized {
-                                event.notify(session: session)
-                            } else if notifiedAlert && !isLiked { presentNotifiedAlert.toggle() }
-                        }
-                        if isLiked {
-                            SoundManager.shared.play(sound: .don)
-                            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-                            self.event.likedSessions.removeAll { $0 == session.id }
-                        } else {
-                            SoundManager.shared.play(sound: .din)
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                            self.event.likedSessions.append(session.id)
-                        }
-                    }
+                    SFButton("Favorite", systemName: isLiked ? "heart.fill" : "heart", action: toggleLiked)
+                        .accessibilityAddTraits(isLiked ? .isSelected : [])
                     .alert("Get notified", isPresented: $presentNotifiedAlert) {
                         Button("Settings") {
                             Constants.openInOS(forURL: URL(string: UIApplication.openSettingsURLString)!)
-                            pendNotified = true
+                            isReminderPending = true
                         }
                         Button("Don't Ask Again", role: .destructive) { notifiedAlert = false }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("OPass can send you notification just before the session starts.\\nWould you like to allow OPass notifications in Settings?")
+                        Text("OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?")
                     }
                     .onChange(of: scenePhase) {
-                        switch scenePhase {
-                        case .active:
-                            if pendNotified { event.notify(session: session) }
-                        default:
-                            break
-                        }
+                        guard scenePhase == .active, isReminderPending else { return }
+                        isReminderPending = false
+                        Task { await event.scheduleReminder(for: session) }
                     }
 
                     Menu {
                         Button {
-                            Task {
-                                if (try? await eventStore.requestFullAccessToEvents()) == true {
-                                    isEventEditViewPresented.toggle()
-                                } else {
-                                    isCalendarAlertPresented.toggle()
-                                }
-                            }
+                            isEventEditViewPresented = true
                         } label: {
                             Label("Add to Calendar", systemImage: "calendar.badge.plus")
                         }
 
-                        if let uri = self.session.uri, let url = URL(string: uri) {
-                            Button {
-                                let av = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                                UIApplication.topViewController()?.present(av, animated: true)
-                            } label: {
+                        if let uri = session.uri, let url = URL(string: uri) {
+                            ShareLink(item: url) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
-                    }
-                    .alert("Please allow OPass to access your calendar under OPass in your device's settings.", isPresented: $isCalendarAlertPresented) {
-                        Button("Cancel", role: .cancel, action: {})
-                        Button("Settings") {
-                            Constants.openInOS(forURL: URL(string: UIApplication.openSettingsURLString)!)
-                        }
+                            .accessibilityLabel(Text("More"))
                     }
                 }
                 .background(GeometryReader { geo in
@@ -183,25 +127,63 @@ struct SessionView: View {
             }
         }
         .sheet(isPresented: $isEventEditViewPresented) {
-            EventEditView(
-                eventStore: eventStore,
-                event: eventStore.createEvent(
-                    title: session.localized().title,
-                    startDate: session.start.date,
-                    endDate: session.end.date,
-                    alertOffset: -300 // T minus 5 minutes
-                )
-            )
-            .trackScreen("EventEditView")
+            EventEditView(session: session)
+                .ignoresSafeArea()
+                .trackScreen("EventEditView")
         }
         .trackScreen("SessionView")
     }
-}
 
-extension String: @retroactive Identifiable {
-    public typealias ID = Int
-    public var id: Int {
-        return hash
+    @ViewBuilder
+    private var infoRows: some View {
+        let start = session.start, end = session.end
+        if let type = session.type {
+            InfoRow(
+                systemImage: "signpost.right",
+                color: Color(red: 1, green: 204/255, blue: 0),
+                caption: Text("Type"),
+                value: event.schedule?.types[type]?.localized().name ?? type
+            )
+        }
+        InfoRow(
+            systemImage: "map",
+            color: .blue,
+            caption: Text("Place"),
+            value: event.schedule?.rooms[session.room]?.localized().name ?? session.room
+        )
+        InfoRow(
+            systemImage: "clock",
+            color: .red,
+            caption: Text(verbatim: "\(start.year)/\(start.month)/\(start.day)"),
+            value: String(
+                format: String(localized: "%d:%02d ~ %d:%02d • %d minutes"),
+                start.hour, start.minute, end.hour, end.minute, Int((end - start) / 60)
+            )
+        )
+        if let broadcast = session.broadcast, broadcast.isNotEmpty {
+            InfoRow(
+                systemImage: "megaphone",
+                color: .orange,
+                caption: Text("Broadcast"),
+                value: broadcast
+                    .compactMap { event.schedule?.rooms[$0]?.localized().name }
+                    .joined(separator: Bundle.main.preferredLocalizations.first == "zh-Hant" ? "、" : ", ")
+            )
+        }
+    }
+
+    private func toggleLiked() {
+        let liked = !isLiked
+        event.setLiked(liked, for: session)
+        SoundManager.shared.play(sound: liked ? .din : .don)
+        if hapticFeedback {
+            UINotificationFeedbackGenerator().notificationOccurred(liked ? .success : .warning)
+        }
+        guard liked else { return }
+        Task {
+            let isAllowed = await event.scheduleReminder(for: session)
+            if !isAllowed && notifiedAlert { presentNotifiedAlert = true }
+        }
     }
 }
 
@@ -233,8 +215,8 @@ private struct TagsSection: View {
 private struct FeatureButtons: View {
 
     @Environment(\.colorScheme) var colorScheme
-    let features: [(String, String, String)]
-    let buttonSize = CGFloat(62)
+    private let features: [(url: URL, systemImage: String, title: String)]
+    private let buttonSize = CGFloat(62)
 
     init(session: Session) {
         features = [
@@ -243,174 +225,71 @@ private struct FeatureButtons: View {
             (session.record, "play", "Record"),
             (session.slide, "paperclip", "Slide"),
             (session.qa, "questionmark", "QA")
-        ].filter { (url, _, _) in url != nil } as! [(String, String, String)]
+        ].compactMap { (link, systemImage, title) in
+            link.flatMap { URL(string: $0) }.map { ($0, systemImage, title) }
+        }
     }
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 12) {
-                ForEach(features, id: \.0, content: { (url, systemImageName, text) in
-                    if let url = URL(string: url) {
-                        VStack {
-                            Button {
-                                if ({
-                                    guard let regex = try? NSRegularExpression(
-                                        pattern: "(?<=v(=|/))([-a-zA-Z0-9_]+)|(?<=youtu.be/)([-a-zA-Z0-9_]+)",
-                                        options: .caseInsensitive
-                                    ) else { return true }
-                                    guard let match = regex.firstMatch(
-                                        in: url.absoluteString,
-                                        options: .reportProgress,
-                                        range: NSRange(location: 0, length: url.absoluteString.count)
-                                    ) else { return true }
-                                    guard let youtubeUrl = URL(
-                                        string:"youtube://\((url.absoluteString as NSString).substring(with: match.range(at: 0)))")
-                                    else { return true }
-                                    guard UIApplication.shared.canOpenURL(youtubeUrl) else { return true }
-                                    Constants.openInOS(forURL: youtubeUrl)
-                                    return false
-                                }()) {
-                                    Constants.openInAppSafari(forURL: url, style: colorScheme)
-                                }
-                            } label: {
-                                Image(systemName: systemImageName)
-                                    .font(.system(size: 23, weight: .semibold, design: .rounded))
-                                    .foregroundColor(colorScheme == .dark ? .gray : Color(red: 72/255, green: 72/255, blue: 74/255))
-                                    .frame(width: buttonSize, height: buttonSize)
-                                    .background(.sectionBackground)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                            }
-                            Text(LocalizedStringKey(text))
-                                .font(.caption2)
-                                .multilineTextAlignment(.center)
+                ForEach(features, id: \.title) { feature in
+                    VStack {
+                        Button {
+                            open(feature.url)
+                        } label: {
+                            Image(systemName: feature.systemImage)
+                                .font(.system(size: 23, weight: .semibold, design: .rounded))
+                                .foregroundColor(colorScheme == .dark ? .gray : Color(red: 72/255, green: 72/255, blue: 74/255))
+                                .frame(width: buttonSize, height: buttonSize)
+                                .background(.sectionBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
+                        Text(LocalizedStringKey(feature.title))
+                            .font(.caption2)
+                            .multilineTextAlignment(.center)
                     }
-                })
-            }
-        }
-    }
-}
-
-private struct TypeSection: View {
-
-    let name: String
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: "signpost.right")
-                .resizable().scaledToFit()
-                .foregroundColor(Color(red: 1, green: 204/255, blue: 0, opacity: 1))
-                .padding()
-                .frame(width: 50, height: 50)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Type").font(.caption)
-                    .foregroundColor(.gray)
-                Text(name)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 7)
-            Spacer()
-        }
-    }
-}
-
-private struct PlaceSection: View {
-
-    let name: String
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: "map")
-                .resizable().scaledToFit()
-                .foregroundColor(Color.blue)
-                .padding()
-                .frame(width: 50, height: 50)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Place").font(.caption)
-                    .foregroundColor(.gray)
-                Text(name)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 7)
-            Spacer()
-        }
-    }
-}
-
-private struct TimeSection: View {
-
-    let start: DateInRegion
-    let end: DateInRegion
-    let durationMinute: Int
-
-    init(session: Session) {
-        self.start = session.start
-        self.end = session.end
-        self.durationMinute = Int((session.end - session.start) / 60)
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: "clock")
-                .resizable().scaledToFit()
-                .foregroundColor(Color.red)
-                .padding()
-                .frame(width: 50, height: 50)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(String(format: "%d/%d/%d", start.year, start.month, start.day))
-                    .font(.caption)
-                    .foregroundColor(.gray)
-                Text(String(format: String(localized: "%d:%02d ~ %d:%02d • %d minutes"), start.hour, start.minute, end.hour, end.minute, durationMinute))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 7)
-            Spacer()
-        }
-    }
-}
-
-private struct BroadcastSection: View {
-
-    let schedule: Schedule?
-    let broadcast: [String]
-
-    init(_ schedule: Schedule?, broadcast: [String]) {
-        self.schedule = schedule
-        self.broadcast = broadcast
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: "megaphone")
-                .resizable().scaledToFit()
-                .foregroundColor(Color.orange)
-                .padding()
-                .frame(width: 50, height: 50)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Broadcast")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-                Text(renderRoomsString())
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 7)
-            Spacer()
-        }
-    }
-
-    private func renderRoomsString() -> String {
-        var result = ""
-        for (offset, room) in broadcast.enumerated() {
-            if let name = schedule?.rooms[room]?.localized().name {
-                result.append(name)
-                if offset < broadcast.count - 1 {
-                    result.append(LocalizeIn(zh: "、", en: ", "))
                 }
             }
         }
-        return result
+    }
+
+    private func open(_ url: URL) {
+        if let youtubeURL = url.youtubeAppURL, UIApplication.shared.canOpenURL(youtubeURL) {
+            Constants.openInOS(forURL: youtubeURL)
+        } else {
+            Constants.openInAppSafari(forURL: url, style: colorScheme)
+        }
+    }
+}
+
+/// A card with an icon, a caption and a value.
+private struct InfoRow: View {
+    let systemImage: String
+    let color: Color
+    let caption: Text
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image(systemName: systemImage)
+                .resizable().scaledToFit()
+                .foregroundColor(color)
+                .padding()
+                .frame(width: 50, height: 50)
+            VStack(alignment: .leading, spacing: 0) {
+                caption
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                Text(value)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 7)
+            Spacer()
+        }
+        .background(.sectionBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -490,7 +369,6 @@ private struct SpeakerBio: View {
     let avatarImage: Image?
     @State private var isTruncated: Bool = false
     @State private var isShowingSpeakerDetail = false
-    @State private var showAvatar = false
     @State private var intrinsicSize: CGSize = .zero
     @State private var truncatedSize: CGSize = .zero
     @Environment(\.colorScheme) var colorScheme
@@ -540,41 +418,17 @@ private struct SpeakerBio: View {
                             Text(speaker)
                                 .font(.title.bold())
 
-                            if intrinsicSize.height < UIScreen.main.bounds.height * 0.5 {
-                                VStack {
-                                    HStack {
-                                        Markdown(speakerBio, font: .footnote) { url in
-                                            SOCManager.dismiss(isPresented: $isShowingSpeakerDetail)
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) {
-                                                Constants.openInAppSafari(forURL: url, style: colorScheme)
-                                            }
-                                        }
-                                        .lineSpacing(4)
-                                        .padding()
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .background(colorScheme == .light ? .white : .black.opacity(0.6))
-                                    .cornerRadius(20)
-                                }.frame(maxWidth: .infinity)
-                            } else {
-                                VStack {
-                                    HStack {
-                                        ScrollView {
-                                            Markdown(speakerBio, font: .footnote) { url in
-                                                SOCManager.dismiss(isPresented: $isShowingSpeakerDetail)
-                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) {
-                                                    Constants.openInAppSafari(forURL: url, style: colorScheme)
-                                                }
-                                            }
-                                            .lineSpacing(4)
-                                            .padding()
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .background(colorScheme == .light ? .white : .black.opacity(0.6))
-                                    .cornerRadius(20)
-                                }.frame(maxWidth: .infinity, maxHeight: UIScreen.main.bounds.height * 0.5)
+                            let maxHeight = UIScreen.main.bounds.height * 0.5
+                            Group {
+                                if intrinsicSize.height < maxHeight {
+                                    fullBio
+                                } else {
+                                    ScrollView { fullBio }.frame(maxHeight: maxHeight)
+                                }
                             }
+                            .frame(maxWidth: .infinity)
+                            .background(colorScheme == .light ? .white : .black.opacity(0.6))
+                            .cornerRadius(20)
                         }
                     }
                 } label: {
@@ -586,6 +440,17 @@ private struct SpeakerBio: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    private var fullBio: some View {
+        Markdown(speakerBio, font: .footnote) { url in
+            SOCManager.dismiss(isPresented: $isShowingSpeakerDetail)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) {
+                Constants.openInAppSafari(forURL: url, style: colorScheme)
+            }
+        }
+        .lineSpacing(4)
+        .padding()
     }
 }
 

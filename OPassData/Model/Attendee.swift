@@ -32,7 +32,13 @@ struct Attendee: Hashable, Codable, Identifiable {
 }
 
 struct Oid: TransformFunction {
-    static func transform(_ dictionary: [String : String]) -> String {
-        return dictionary["$oid"]!
+    static func transform(_ dictionary: [String : String]) throws -> String {
+        guard let id = dictionary["$oid"] else {
+            throw DecodingError.valueNotFound(
+                String.self,
+                .init(codingPath: [], debugDescription: "Missing \"$oid\" in object ID")
+            )
+        }
+        return id
     }
 }

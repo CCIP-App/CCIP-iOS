@@ -69,16 +69,39 @@
         }
       }
     },
-    "%lld %@" : {
+    "%lld announcements" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld %2$@"
+            "state" : "translated",
+            "value" : "%lld announcements"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pengumuman"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "お知らせ%lld件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "공지사항 %lld개"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 則公告"
           }
         }
-      },
-      "shouldTranslate" : false
+      }
     },
     "%lld/%lld" : {
       "localizations" : {
@@ -101,6 +124,40 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "1 announcement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 announcement"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1 pengumuman"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "お知らせ1件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "공지사항 1개"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1 則公告"
+          }
+        }
+      }
     },
     "About" : {
       "localizations" : {
@@ -1077,7 +1134,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faild to confirm %@"
+            "value" : "Failed to confirm %@"
           }
         },
         "id" : {
@@ -1111,7 +1168,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faild to Load Event List"
+            "value" : "Failed to Load Event List"
           }
         },
         "id" : {
@@ -1457,7 +1514,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invaild token"
+            "value" : "Invalid token"
           }
         },
         "id" : {
@@ -1973,12 +2030,12 @@
         }
       }
     },
-    "OPass can send you notification just before the session starts.\\nWould you like to allow OPass notifications in Settings?" : {
+    "OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OPass can send you notification just before the session starts.\\nWould you like to allow OPass notifications in Settings?"
+            "value" : "OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?"
           }
         },
         "id" : {
@@ -1990,19 +2047,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OPassはセッション開始直前に通知を送信できます。\\n設定でOPassの通知を許可しますか？"
+            "value" : "OPassはセッション開始直前に通知を送信できます。\n設定でOPassの通知を許可しますか？"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OPass는 세션이 시작되기 전에 알림을 보내 드릴 수 있습니다.\\n설정에서 OPass 알림을 허용하시겠습니까?"
+            "value" : "OPass는 세션이 시작되기 전에 알림을 보내 드릴 수 있습니다.\n설정에서 OPass 알림을 허용하시겠습니까?"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OPass 可以在議程開始前向您發送通知。\\n您想在「設定」中允許 OPass 通知嗎？"
+            "value" : "OPass 可以在議程開始前向您發送通知。\n您想在「設定」中允許 OPass 通知嗎？"
           }
         }
       }
@@ -2241,40 +2298,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "地點"
-          }
-        }
-      }
-    },
-    "Please allow OPass to access your calendar under OPass in your device's settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please allow OPass to access your calendar under OPass in your device's settings."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Harap izinkan OPass mengakses kalender Anda melalui pengaturan perangkat, pada bagian OPass."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイスの設定でOPassがカレンダーにアクセスすることを許可してください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기기 설정의 OPass에서 캘린더 접근을 허용해 주세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請允許 OPass 在您裝置設定中的 OPass 下存取您的行事曆。"
           }
         }
       }
@@ -3426,7 +3449,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "THR"
+            "value" : "THU"
           }
         },
         "id" : {

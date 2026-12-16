@@ -15,7 +15,6 @@ struct SessionOverView: View {
     @AppStorage("DimPastSession") var dimPastSession = true
     @AppStorage("PastSessionOpacity") var pastSessionOpacity: Double = 0.4
     @EnvironmentObject private var event: EventStore
-    @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
         HStack {
@@ -44,7 +43,7 @@ struct SessionOverView: View {
                     .font(.footnote)
                 }
                 Text(session.localized().title)
-                    .foregroundStyle(colorScheme == .dark ? .white : .black)
+                    .foregroundStyle(Color.primary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
             }

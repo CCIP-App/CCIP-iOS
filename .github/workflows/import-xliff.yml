@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   import:
-    runs-on: macos-26
+    runs-on: xcode-27  # The .xcproj format requires Xcode 27
     env:
       PROJECT: OPass.xcodeproj
       SCHEME: OPass
@@ -33,14 +33,9 @@ jobs:
           import json, os, subprocess
           proj = os.environ["PROJECT"]
           data = json.loads(subprocess.check_output(
-              ["plutil", "-convert", "json", "-o", "-", f"{proj}/project.pbxproj"]))
-          for obj in data["objects"].values():
-              if obj.get("isa") == "PBXProject":
-                  dev = obj.get("developmentRegion", "en")
-                  regions = [r for r in obj.get("knownRegions", [])
-                             if r not in ("Base", dev)]
-                  print("langs=" + " ".join(regions))
-                  break
+              ["plutil", "-convert", "json", "-o", "-", f"{proj}/project.xcproj"]))
+          langs = data["localizations"]
+          print("langs=" + " ".join(l for l in langs["supported"] if l != langs["development"]))
           PY
           cat "$GITHUB_OUTPUT"
 

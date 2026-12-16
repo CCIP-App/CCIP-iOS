@@ -11,33 +11,42 @@ import SwiftUI
 
 struct UseScenarioView: View {
 
-    let scenario: Scenario
-    @EnvironmentObject var EventStore: EventStore
-    @State private var viewState: Int
-    @State private var isHttp403AlertPresented = false
-    @State private var usedTime: TimeInterval
-    @Environment(\.dismiss) var dismiss
+    private enum ViewState {
+        case confirm
+        case loading
+        case used(at: Date)
+        case failed
+    }
 
-    init(scenario: Scenario, used: Bool) {
+    let scenario: Scenario
+    @EnvironmentObject private var event: EventStore
+    @State private var viewState: ViewState
+    @State private var isHttp403AlertPresented = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(scenario: Scenario) {
         self.scenario = scenario
-        self._viewState = .init(wrappedValue: used ? 2 : 0)
-        self._usedTime = .init(wrappedValue: used ? scenario.used!.timeIntervalSince1970 : 0)
+        if let used = scenario.used, scenario.isCountingDown {
+            _viewState = State(initialValue: .used(at: used.date))
+        } else {
+            _viewState = State(initialValue: .confirm)
+        }
     }
 
     var body: some View {
         NavigationStack {
             VStack {
                 switch viewState {
-                case 0:
-                    ConfirmUseScenarioView()
-                case 1:
+                case .confirm:
+                    confirmView
+                case .loading:
                     ActivityIndicator()
                         .frame(
                             width: UIScreen.main.bounds.width * 0.25,
                             height: UIScreen.main.bounds.width * 0.25)
-                case 2:
-                    ScuessScenarioView(scenario: scenario, usedTime: $usedTime)
-                default:
+                case .used(let date):
+                    SuccessScenarioView(scenario: scenario, usedDate: date)
+                case .failed:
                     ContentUnavailableView(
                         "Faild to confirm \(scenario.title.localized())",
                         systemImage: "exclamationmark.triangle.fill",
@@ -58,8 +67,7 @@ struct UseScenarioView: View {
         .trackScreen("UseScenarioView")
     }
 
-    @ViewBuilder
-    func ConfirmUseScenarioView() -> some View {
+    private var confirmView: some View {
         VStack {
             Spacer()
 
@@ -108,41 +116,35 @@ struct UseScenarioView: View {
             }
         }
         .frame(width: UIScreen.main.bounds.width * 0.85)
-        .onAppear { if scenario.countdown == 0 { self.useScenario() } }
+        .onAppear { if scenario.countdown == 0 { useScenario() } }
     }
 
     private func useScenario() {
-        self.viewState = 1
+        viewState = .loading
         Task {
             do {
-                if try await EventStore.use(scenario: scenario.id) {
-                    self.usedTime = Date().timeIntervalSince1970
-                    self.viewState = 2
-                } else {
-                    self.viewState = 3
+                viewState = try await event.use(scenario: scenario.id) ? .used(at: .now) : .failed
+            } catch {
+                switch LoadFailure(error) {
+                case .forbidden: isHttp403AlertPresented = true
+                case .unknown: viewState = .failed
                 }
-            } catch APIManager.LoadError.forbidden {
-                self.isHttp403AlertPresented = true
-            } catch { self.viewState = 3 }
+            }
         }
     }
 }
 
-private struct ScuessScenarioView: View {
+private struct SuccessScenarioView: View {
 
-    @Environment(\.dismiss) var dismiss
     let scenario: Scenario
-    @State var time = 0
-    @Binding var usedTime: TimeInterval
+    let usedDate: Date
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack {
             if scenario.countdown != 0 {
-                TimerView(
-                    scenario: scenario, countTime: Double(scenario.countdown),
-                    symbolName: scenario.symbol, dismiss: _dismiss, usedTime: $usedTime
-                )
-                .padding()
+                TimerView(scenario: scenario, usedDate: usedDate) { dismiss() }
+                    .padding()
             } else {
                 VStack {
                     Spacer()
@@ -178,13 +180,11 @@ private struct ScuessScenarioView: View {
 private struct TimerView: View {
 
     let scenario: Scenario
-    let countTime: Double
-    let symbolName: String
-    @Environment(\.dismiss) var dismiss
+    let usedDate: Date
+    let onFinish: () -> Void
 
-    @State var time: Double = 0
-    let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
-    @Binding var usedTime: TimeInterval
+    @State private var time: Double = 0
+    private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack {
@@ -221,34 +221,24 @@ private struct TimerView: View {
                 Spacer()
                 HStack(alignment: .bottom) {
                     Spacer()
-                    if symbolName != "" {
-                        Image(systemName: symbolName)
-                            .font(
-                                .system(
-                                    size: UIScreen.main.bounds.width * 0.18, weight: .bold,
-                                    design: .rounded)
-                            )
-                            .foregroundColor(Color.white.opacity(0.2))
-                    }
+                    Image(systemName: scenario.symbol)
+                        .font(.system(size: UIScreen.main.bounds.width * 0.18, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.2))
                 }
                 .frame(maxWidth: .infinity)
             }
             .offset(x: 0, y: 30)
         })
-        .background(BackgroundColor(diet: scenario.attributes["diet"]))
+        .background(backgroundColor)
         .cornerRadius(10)
         .onReceive(timer) { _ in
-            let tmpTime = countTime - (Date().timeIntervalSince1970 - usedTime)
-            if tmpTime <= 0 {
-                dismiss()
-            } else {
-                time = tmpTime
-            }
+            let remaining = Double(scenario.countdown) - Date().timeIntervalSince(usedDate)
+            if remaining <= 0 { onFinish() } else { time = remaining }
         }
     }
 
-    private func BackgroundColor(diet: String?) -> Color {
-        switch diet {
+    private var backgroundColor: Color {
+        switch scenario.attributes["diet"] {
         case "meat": return Color(red: 1, green: 160 / 255, blue: 0)
         case "vegetarian": return Color(red: 41 / 255, green: 138 / 255, blue: 8 / 255)
         default: return Color.blue

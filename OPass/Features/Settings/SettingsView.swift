@@ -6,18 +6,14 @@
 //  2026 OPass.
 //
 
-import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
     // MARK: - Variables
     @EnvironmentObject var store: OPassStore
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.requestReview) private var requestReview
     @AppStorage("HapticFeedback") private var hapticFeedback = true
-    @AppStorage("RequestReviewVersion") private var requestReviewVersion = ""
     @State private var safariUrl: URL?
-    @State private var requestReviewTrigger = false
     private let websiteURL = URL(string: "https://opass.app")!
     private let gitHubURL = URL(string: "https://github.com/CCIP-App/CCIP-iOS")!
     private let policyURL = URL(string: "https://opass.app/privacy-policy.html")!
@@ -34,7 +30,7 @@ struct SettingsView: View {
 
             bottomText()
         }
-        .safariViewSheet(url: $safariUrl) { print("Hello") }
+        .safariViewSheet(url: $safariUrl)
         .navigationBarTitleDisplayMode(.large)
         .navigationTitle("Settings")
         .listSectionSpacing(0)
@@ -52,7 +48,6 @@ struct SettingsView: View {
                     .frame(width: 70)
                     .clipShape(.rect(cornerRadius: 15.6))  // radius = width * 2/9
                     .glassEffect(in: .rect(cornerRadius: 15.6))
-
             } else {
                 Image(.inAppIcon)
                     .interpolation(.high)
@@ -61,7 +56,6 @@ struct SettingsView: View {
                     .frame(width: 70)
                     .clipShape(.rect(cornerRadius: 15.6))  // radius = width * 2/9
             }
-
 
             Text("OPass")
                 .font(.title2)
@@ -193,8 +187,6 @@ struct SettingsView: View {
 
     @ViewBuilder
     private func bottomText() -> some View {
-
-
         VStack {
             Text("Version \(Bundle.main.releaseVersionNumber ?? "") (\(Bundle.main.buildVersionNumber ?? ""))")
                 .foregroundStyle(.gray)

@@ -46,8 +46,8 @@ final class APIManager {
 
     public enum LoadError: Error, LocalizedError {
         case invalidURL(CCIPEndpoint)
-        case fetchFaild(Error)
-        case decodeFaild(Error)
+        case fetchFailed(Error)
+        case decodeFailed(Error)
         case missingURL(Feature)
         case incorrectFeature(FeatureType)
         case forbidden
@@ -56,15 +56,15 @@ final class APIManager {
         public var errorDescription: String? {
             switch self {
             case .invalidURL(let url):
-                return "Invaild URL with \(url.string))"
-            case .fetchFaild(let error):
-                return "Fetch Faild with \(error.localizedDescription)"
-            case .decodeFaild(let error):
-                return "Decode Faild with \(error.localizedDescription)"
+                return "Invalid URL with \(url.string)"
+            case .fetchFailed(let error):
+                return "Fetch failed with \(error.localizedDescription)"
+            case .decodeFailed(let error):
+                return "Decode failed with \(error.localizedDescription)"
             case .missingURL(let feature):
                 return "Missing URL in: \(feature.feature.rawValue)"
             case .incorrectFeature(let feature):
-                return "Uncorrect Feature for: \(feature)"
+                return "Incorrect Feature for: \(feature)"
             case .forbidden:
                 return "Http 403 Forbidden"
             case .invalidToken:
@@ -153,14 +153,14 @@ extension APIManager {
             let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard statusCode == 200 else {
                 logger.warning("Wallet pass request failed with \(statusCode): \(String(decoding: data, as: UTF8.self))")
-                throw LoadError.fetchFaild(URLError(.badServerResponse))
+                throw LoadError.fetchFailed(URLError(.badServerResponse))
             }
             return data
         } catch let error as LoadError {
             throw error
         } catch {
-            logger.error("Fetch wallet pass faild with: \(error.localizedDescription)")
-            throw LoadError.fetchFaild(error)
+            logger.error("Fetch wallet pass failed with: \(error.localizedDescription)")
+            throw LoadError.fetchFailed(error)
         }
     }
 
@@ -173,7 +173,11 @@ extension APIManager {
             logger.error("Invalid URL: \(endpoint)")
             throw LoadError.invalidURL(.any(endpoint))
         }
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await URLSession.shared.data(from: url)
+        if let response = response as? HTTPURLResponse, !(200..<300).contains(response.statusCode) {
+            logger.warning("Http \(response.statusCode) with url: \(endpoint)")
+            throw LoadError.fetchFailed(URLError(.badServerResponse)) // An error page must not replace a cached image
+        }
         return data
     }
 
@@ -206,11 +210,11 @@ extension APIManager {
         } catch let error as LoadError {
             throw error
         } catch where error is DecodingError {
-            logger.error("Decode Faild with: \(error.localizedDescription), url: \(endpoint.string)")
-            throw LoadError.decodeFaild(error)
+            logger.error("Decode failed with: \(error.localizedDescription), url: \(endpoint.string)")
+            throw LoadError.decodeFailed(error)
         } catch {
-            logger.error("Fetch Faild with: \(error.localizedDescription), url: \(endpoint.string)")
-            throw LoadError.fetchFaild(error)
+            logger.error("Fetch failed with: \(error.localizedDescription), url: \(endpoint.string)")
+            throw LoadError.fetchFailed(error)
         }
     }
 }

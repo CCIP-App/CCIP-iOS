@@ -5,6 +5,7 @@
 //  Created by Brian Chang on 2023/7/30.
 //
 
+import Foundation
 import SwiftDate
 import OrderedCollections
 
@@ -67,27 +68,32 @@ extension Scenario {
     }
 }
 
-extension Scenario: TransformFunction { //TODO: Optimize? CheckCheckChek!
+extension Scenario {
+    /// Whether the scenario was used moments ago and its countdown is still running.
+    var isCountingDown: Bool {
+        guard let used else { return false }
+        return Date().timeIntervalSince(used.date) < Double(countdown)
+    }
+
+    /// The day number in IDs such as `day1checkin`.
+    private var day: Substring? {
+        return id.prefixMatch(of: #/day[ _-]?(\d+)/#)?.output.1
+    }
+
+    /// Scenarios of the same day, and all kinds of kits, are listed together.
+    private var section: String {
+        if let day { return "day \(day) • \(available.month)/\(available.day)" }
+        return id.contains("kit") ? "kit" : id
+    }
+}
+
+extension Scenario: TransformFunction {
+    /// Groups the scenarios into sections, the days first and everything else after them.
     static func transform(_ scenarios: [Scenario]) -> OrderedDictionary<String, [Scenario]> {
-        var result: OrderedDictionary<String, [Scenario]> = [:]
         let scenarios = scenarios.sorted { $0.order < $1.order }
-        for scenario in scenarios {
-            var index = 3, key = scenario.id
-            if key.contains("day") {
-                while(key[key.index(key.startIndex, offsetBy: index+1)].isNumber) { index += 1 }
-                let range = ...key.index(key.startIndex, offsetBy: index)
-                key = "\(key[range]) • \(scenario.available.month)/\(scenario.available.day)"
-                key.insert(" ", at: key.index(key.startIndex, offsetBy: 3))
-            } else if key.contains("kit") { key = "kit" }
-            result.updateValue(forKey: key, default: []) { $0.append(scenario) }
-        }
-        var lastDayIndex = result.keys.lastIndex { $0.contains("day") } ?? 0
-        for index in 0 ..< lastDayIndex {
-            if !result.keys[index].contains("day") {
-                result.swapAt(index, lastDayIndex)
-                lastDayIndex = result.keys.lastIndex { $0.contains("day") } ?? 0
-            }
-        }
-        return result
+        return OrderedDictionary(
+            grouping: scenarios.filter { $0.day != nil } + scenarios.filter { $0.day == nil },
+            by: \.section
+        )
     }
 }

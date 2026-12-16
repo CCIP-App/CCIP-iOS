@@ -18,7 +18,7 @@ struct EventListView: View {
 
     // MARK: - Views
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Group {
                 switch viewModel.viewState {
                 case .ready: list
@@ -38,7 +38,7 @@ struct EventListView: View {
         Group {
             if !viewModel.listedEvents.isEmpty {
                 List(viewModel.listedEvents) { event in
-                    EventRow(event: event, dismiss: _dismiss)
+                    EventRow(event: event)
                 }
                 .contentMargins(.top, 8)
             } else {
@@ -61,7 +61,7 @@ struct EventListView: View {
             Text("Check your network status or try again")
         } actions: {
             Button("Try Again") {
-                self.viewModel.error = nil
+                viewModel.reset()
             }
             .buttonStyle(.borderedProminent)
         }
@@ -71,15 +71,15 @@ struct EventListView: View {
     var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             if store.event != nil {
-                Button(LocalizedStringKey("Close")) {
+                Button("Close") {
                     dismiss()
                 }
             }
         }
 
         ToolbarItem(placement: .navigationBarTrailing) {
-            SFButton(systemName: "arrow.clockwise") {
-                Task { await viewModel.reset() }
+            SFButton("Refresh", systemName: "arrow.clockwise") {
+                viewModel.reset()
             }
         }
     }
@@ -89,7 +89,6 @@ private struct EventRow: View {
     let event: Event
 
     @EnvironmentObject var store: OPassStore
-    @Environment(\.colorScheme) var colorScheme
     @Environment(\.dismiss) var dismiss
     @State private var preloadLogoImage: Image? = nil
 
@@ -125,7 +124,7 @@ private struct EventRow: View {
                 .padding(.leading, -4)
 
                 Text(event.title.localized())
-                    .foregroundColor(colorScheme == .dark ? .white : .black)
+                    .foregroundStyle(Color.primary)
                     .fontWeight(.medium)
 
                 Spacer()
@@ -144,20 +143,14 @@ private class EventListViewModel: ObservableObject {
     @Published var events: [Event] = []
     @Published var searchQuery: String = ""
     @Published var error: Error? = nil
+    /// The portal lets its list be cached for minutes, which an explicit refresh has to bypass.
+    private var ignoresCache = false
 
     var listedEvents: [Event] {
-        if searchQuery.isEmpty {
-            return events
-        } else {
-            return events.filter { event in
-                let name = event.title.localized().lowercased()
-                for component in searchQuery.tirm().lowercased().components(separatedBy: " ") {
-                    let component = component.tirm()
-                    if component.isEmpty { continue }
-                    if !name.contains(component) { return false }
-                }
-                return true
-            }
+        let terms = searchQuery.lowercased().searchTerms
+        return events.filter { event in
+            let name = event.title.localized().lowercased()
+            return terms.allSatisfy(name.contains)
         }
     }
 
@@ -174,12 +167,14 @@ private class EventListViewModel: ObservableObject {
     }
 
     func loadEvents() async {
-        do { self.events = try await APIManager.fetchEvents() } catch { self.error = error }
+        do { events = try await APIManager.fetchEvents(reload: ignoresCache) } catch { self.error = error }
     }
 
-    func reset() async {
-        self.error = nil
-        self.events = []
+    /// Returns to the loading state, whose view then loads the events again.
+    func reset() {
+        ignoresCache = true
+        error = nil
+        events = []
     }
 }
 

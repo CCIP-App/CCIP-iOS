@@ -11,70 +11,49 @@ import SwiftUI
 struct FastPassView: View {
 
     // MARK: - Variables
-    @EnvironmentObject var EventStore: EventStore
+    @EnvironmentObject private var event: EventStore
     @State private var isHttp403AlertPresented = false
-    @State private var errorType: String? = nil
+    @State private var failure: LoadFailure?
 
     // MARK: - Views
     var body: some View {
         VStack {
-            if EventStore.token == nil {
+            if event.token == nil {
                 RedeemTokenView()
-            } else {
-                if errorType == nil {
-                    if EventStore.attendee != nil {
-                        ScenarioView()
-                            .task {
-                                do { try await EventStore.loadAttendee() } catch APIManager
-                                    .LoadError.forbidden
-                                {
-                                    self.isHttp403AlertPresented = true
-                                } catch {}
-                            }
-                    } else {
-                        ProgressView("Loading")
-                            .task {
-                                do { try await EventStore.loadAttendee() } catch APIManager
-                                    .LoadError.forbidden
-                                {
-                                    self.errorType = "http403"
-                                } catch { self.errorType = "unknown" }
-                            }
+            } else if let failure {
+                ContentUnavailableView {
+                    Label(failure.title, systemImage: failure.symbol)
+                } description: {
+                    Text(failure.message)
+                } actions: {
+                    Button("Try Again") {
+                        self.failure = nil
                     }
-                } else {
-                    ContentUnavailableView {
-                        switch errorType! {
-                        case "http403":
-                            Label("Network Error", systemImage: "wifi.exclamationmark")
-                        default:
-                            Label(
-                                "Something Went Wrong", systemImage: "exclamationmark.triangle.fill"
-                            )
-                        }
-                    } description: {
-                        switch errorType! {
-                        case "http403":
-                            Text("Please connect to the Wi-Fi provided by event")
-                        default:
-                            Text("Check your network status or select a new event.")
-                        }
-                    } actions: {
-                        Button("Try Again") {
-                            self.errorType = nil
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
+                    .buttonStyle(.borderedProminent)
                 }
+            } else if event.attendee != nil {
+                ScenarioView()
+                    .task {
+                        do { try await event.loadAttendee() } catch {
+                            // The attendee loaded earlier stays on screen.
+                            isHttp403AlertPresented = LoadFailure(error) == .forbidden
+                        }
+                    }
+            } else {
+                ProgressView("Loading")
+                    .task {
+                        do { try await event.loadAttendee() } catch { failure = LoadFailure(error) }
+                    }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack {
-                    if let displayText = EventStore.config.feature(.fastpass)?.title {
+                    if let displayText = event.config.feature(.fastpass)?.title {
                         Text(displayText.localized()).font(.headline)
                     }
-                    Text(EventStore.config.title.localized())
+                    Text(event.config.title.localized())
                         .font(.caption).foregroundColor(.gray)
                 }
             }

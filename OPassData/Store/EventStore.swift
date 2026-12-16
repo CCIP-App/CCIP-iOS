@@ -92,7 +92,7 @@ extension EventStore {
             if let token = newValue {
                 do {
                     try keychain.set(token, key: "\(self.id)_token")
-                } catch { logger.error("Save user token faild: \(error.localizedDescription)") }
+                } catch { logger.error("Save user token failed: \(error.localizedDescription)") }
             } else {
                 do {
                     try keychain.remove("\(self.id)_token")
@@ -103,7 +103,7 @@ extension EventStore {
     }
 
     @inline(__always)
-    var avaliableFeatures: [Feature] {
+    var availableFeatures: [Feature] {
         config.features.filter { feature in
             if feature.isWeb && feature.url(token: token, role: userRole) == nil { return false }
             if let visibleRoles = feature.visibleRoles {
@@ -139,7 +139,7 @@ extension EventStore {
     /// Return bool to indicate token is valid or not. Will save token if is vaild.
     @MainActor
     func redeem(token: String) async throws -> Bool {
-        let token = token.tirm()
+        let token = token.trimmed()
         let nonAllowedCharacters = CharacterSet
             .alphanumerics
             .union(CharacterSet(charactersIn: "-_"))
@@ -263,7 +263,7 @@ extension EventStore {
             walletPasses[token] = pass
             return pass
         } catch {
-            logger.error("Load wallet pass faild: \(error.localizedDescription)")
+            logger.error("Load wallet pass failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -315,30 +315,56 @@ extension EventStore {
         }
     }
 
-    @inline(__always)
-    func notify(session: Session) {
-        let notificationCenter = UNUserNotificationCenter.current()
-        if likedSessions.contains(session.id) {
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: [session.id])
+    func isLiked(_ session: Session) -> Bool {
+        return likedSessions.contains(session.id)
+    }
+
+    /// Adds the session to the favorites, or removes it together with its reminder.
+    @MainActor
+    func setLiked(_ liked: Bool, for session: Session) {
+        likedSessions.removeAll { $0 == session.id }
+        if liked {
+            likedSessions.append(session.id)
         } else {
-            let content = UNMutableNotificationContent()
-            content.title = String(localized: "Session will start in 5 mins.")
-            content.body = String(
-                format: String(localized: "\"%@\" in room \"%@\", please keep your time of buffer to reach the room."),
-                session.localized().title,
-                schedule?.rooms[session.room]?.localized().name ?? "")
-            content.sound = .default
-            let date = (session.start - 5.minutes).dateComponents
-            let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: false)
-            let request = UNNotificationRequest(identifier: session.id, content: content, trigger: trigger)
-            notificationCenter.add(request) { error in
-                if let error = error {
-                    logger.error("Faild to add notification due to \(error.localizedDescription)")
-                } else {
-                    logger.info("Success to add notification with id: \(session.id)")
-                }
-            }
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [session.id])
         }
+    }
+
+    /// Schedules the reminder of a favorite session. Returns false when the user doesn't allow notifications.
+    @MainActor
+    func scheduleReminder(for session: Session) async -> Bool {
+        let notificationCenter = UNUserNotificationCenter.current()
+        guard await notificationCenter.notificationSettings().authorizationStatus == .authorized else { return false }
+        // The session may have been removed from the favorites while the settings were loading.
+        guard isLiked(session), let request = reminderRequest(for: session) else { return true }
+        do {
+            try await notificationCenter.add(request)
+            logger.info("Success to add notification with id: \(session.id)")
+        } catch {
+            logger.error("Failed to add notification due to \(error.localizedDescription)")
+        }
+        return true
+    }
+
+    /// A notification 5 minutes before the session starts, or nil when that moment has passed.
+    func reminderRequest(for session: Session) -> UNNotificationRequest? {
+        let date = (session.start - 5.minutes).date
+        guard date > .now else { return nil }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Session will start in 5 mins.")
+        content.body = String(
+            format: String(localized: "\"%@\" in room \"%@\", please keep your time of buffer to reach the room."),
+            session.localized().title,
+            schedule?.rooms[session.room]?.localized().name ?? session.room)
+        content.sound = .default
+        // Includes the time zone, so the reminder stays correct when the user travels.
+        let components = Calendar(identifier: .gregorian)
+            .dateComponents([.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: date)
+        return UNNotificationRequest(
+            identifier: session.id,
+            content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        )
     }
 
     @MainActor
@@ -346,11 +372,9 @@ extension EventStore {
         loginVersion += 1
         PushTopicManager.shared.setRole(nil, for: id)
         walletPasses.removeAll()
-        if attendee != nil {
-            self.attendee = nil
-            self.userId = "nil"
-            self.userRole = "nil"
-        }
+        self.attendee = nil
+        self.userId = "nil"
+        self.userRole = "nil"
         self.token = nil
         save()
     }
@@ -378,9 +402,9 @@ extension EventStore {
     private func save() {
         do {
             try EventCache.shared.save(self)
-            logger.info("Save scuess of id: \(self.id)")
+            logger.info("Save success of id: \(self.id)")
         } catch {
-            logger.error("Save faild with: \(error.localizedDescription), id: \(self.id)")
+            logger.error("Save failed with: \(error.localizedDescription), id: \(self.id)")
         }
     }
 }

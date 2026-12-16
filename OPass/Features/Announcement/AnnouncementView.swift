@@ -17,13 +17,11 @@ struct AnnouncementView: View {
     // MARK: - Views
     var body: some View {
         VStack {
-            if viewModel.errorType == nil {
-                if let announcements = event.announcements {
-                    if !announcements.isEmpty {
-                        announcementListView(announcements)
-                    } else { emptyView() }
-                } else { loadingView() }
-            } else { errorView() }
+            if let failure = viewModel.failure {
+                errorView(failure)
+            } else if let announcements = event.announcements {
+                if announcements.isEmpty { emptyView() } else { announcementListView(announcements) }
+            } else { loadingView() }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarItems() }
@@ -38,7 +36,7 @@ struct AnnouncementView: View {
 
     private func announcementListView(_ announcements: [Announcement]) -> some View {
         Form {
-            ForEach(announcements, id: \.datetime) { announcement in
+            ForEach(announcements, id: \.self) { announcement in
                 Section {
                     Button {
                         if let url = announcement.url {
@@ -55,7 +53,7 @@ struct AnnouncementView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(announcement.localized())
                                     .font(.headline)
-                                    .foregroundColor(colorScheme == .dark ? .white : .black)
+                                    .foregroundStyle(Color.primary)
                                     .fixedSize(horizontal: false, vertical: true)
 
                                 HStack {
@@ -111,19 +109,7 @@ struct AnnouncementView: View {
             }
         } description: {
             Text("Check back later for announcements")
-        } actions: {
-            Button {
-                viewModel.reset()
-                event.announcements = nil
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 3)
-            }
-            .buttonBorderShape(.roundedRectangle)
-            .buttonStyle(.bordered)
-            .tint(.blue)
-        }
+        } actions: { refreshButton }
     }
 
     private func loadingView() -> some View {
@@ -132,30 +118,32 @@ struct AnnouncementView: View {
             .task { await viewModel.loadAnnouncements(event: event) }
     }
 
-    private func errorView() -> some View {
+    private func errorView(_ failure: LoadFailure) -> some View {
         ContentUnavailableView {
             Label {
-                Text(viewModel.errorType == "http403" ? "Network Error" : "Something Went Wrong")
+                Text(failure.title)
             } icon: {
-                Image(systemName: viewModel.errorType == "http403" ? "wifi.exclamationmark" : "exclamationmark.triangle.fill")
+                Image(systemName: failure.symbol)
                     .foregroundStyle(.blue)
                     .symbolEffect(.pulse)
             }
         } description: {
-            Text(viewModel.errorType == "http403" ? "Please connect to the Wi-Fi provided by event" : "Check your network status or select a new event.")
-        } actions: {
-            Button {
-                viewModel.reset()
-                event.announcements = nil
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 3)
-            }
-            .buttonBorderShape(.roundedRectangle)
-            .buttonStyle(.bordered)
-            .tint(.blue)
+            Text(failure.message)
+        } actions: { refreshButton }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            viewModel.reset()
+            event.announcements = nil
+        } label: {
+            Label("Refresh", systemImage: "arrow.clockwise")
+                .padding(.horizontal, 5)
+                .padding(.vertical, 3)
         }
+        .buttonBorderShape(.roundedRectangle)
+        .buttonStyle(.bordered)
+        .tint(.blue)
     }
 
     private func formatDate(_ datetime: DateInRegion) -> String {
@@ -179,7 +167,7 @@ struct AnnouncementView: View {
                         .font(.headline)
 
                     if let announcementCount = event.announcements?.count, announcementCount > 0 {
-                        Text("\(announcementCount) \(announcementCount == 1 ? "announcement" : "announcements")")
+                        Text(announcementCount == 1 ? "1 announcement" : "\(announcementCount) announcements")
                             .font(.footnote)
                             .foregroundStyle(.gray)
                     }
@@ -193,28 +181,28 @@ struct AnnouncementView: View {
 extension AnnouncementView {
     @Observable
     class ViewModel {
-        var isLoading = false
-        var errorType: String?
+        private var isLoading = false
+        private(set) var failure: LoadFailure?
         var isHttp403AlertPresented = false
 
         func loadAnnouncements(event: EventStore, reload: Bool = false) async {
             if isLoading { return }
 
             isLoading = true
-            errorType = nil
+            defer { isLoading = false }
+            failure = nil
 
             do {
                 try await event.loadAnnouncements(reload: reload)
-            } catch APIManager.LoadError.forbidden {
-                if event.announcements == nil { errorType = "http403" } // Cached announcements stay on screen
-                isHttp403AlertPresented = true
-            } catch { errorType = "unknown" }
-
-            isLoading = false
+            } catch {
+                let failure = LoadFailure(error)
+                if event.announcements == nil { self.failure = failure } // Cached announcements stay on screen
+                isHttp403AlertPresented = failure == .forbidden
+            }
         }
 
         func reset() {
-            errorType = nil
+            failure = nil
         }
     }
 }

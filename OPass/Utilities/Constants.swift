@@ -31,17 +31,12 @@ final class Constants {
             UIApplication.topViewController()?.present(safariViewController, animated: true)
         } else { openInOS(forURL: url) }
     }
-    /// Use this method to try process URL if it's not http protocol. Return nil if it faild.
+    /// Use this method to try process URL if it's not http protocol. Return nil if it failed.
     static func processURL(_ rawURL: URL) -> URL? {
         var result: URL? = rawURL
         if !rawURL.absoluteString.lowercased().hasPrefix("http") {
             result = URL(string: "http://" + rawURL.absoluteString)
         }
         return result
-    }
-
-    static var isOS26: Bool {
-        if #available(iOS 26, *) { return true }
-        return false
     }
 }

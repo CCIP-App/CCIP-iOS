@@ -10,7 +10,6 @@ import SwiftUI
 import MarkdownKit
 
 struct Markdown: View {
-    @Environment(\.colorScheme) var colorScheme
     private let markdown: String
     private let font: UIFont.TextStyle
     private let onOpenLink: ((URL) -> Void)?
@@ -26,10 +25,10 @@ struct Markdown: View {
             let markdownParser = MarkdownParser(font: .preferredFont(forTextStyle: font))
             markdownParser.enabledElements = [.all]
             markdownParser.header.fontIncrease = 0
-            let result = NSMutableAttributedString(attributedString: markdownParser.parse(markdown.tirm()))
+            let result = NSMutableAttributedString(attributedString: markdownParser.parse(markdown.trimmed()))
             result.addAttribute(
                 .foregroundColor,
-                value: colorScheme == .dark ? UIColor.white : UIColor.black,
+                value: UIColor.label,
                 range: NSRange(0..<result.length)
             )
             return result
