@@ -75,6 +75,10 @@ extension Scenario {
         return Date().timeIntervalSince(used.date) < Double(countdown)
     }
 
+    func isAvailable(at date: Date) -> Bool {
+        return disabled == nil && available.date < date && date < expire.date
+    }
+
     /// The day number in IDs such as `day1checkin`.
     private var day: Substring? {
         return id.prefixMatch(of: #/day[ _-]?(\d+)/#)?.output.1

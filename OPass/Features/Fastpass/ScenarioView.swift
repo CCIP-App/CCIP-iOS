@@ -26,13 +26,13 @@ struct ScenarioView: View {
                 .listRowBackground(Image(.appGradientBackground).resizable().brightness(0.1))
 
             ForEach(event.attendee?.scenarios.keys ?? [], id: \.self) { sectionID in
-                Section(sectionID.capitalizingFirstLetter()) {
+                Section(title(of: sectionID)) {
                     ForEach(event.attendee?.scenarios[sectionID] ?? []) { scenario in
                         Button {
                             open(scenario)
                         } label: {
-                            // Sections of a single day already show the date in their header.
-                            ScenarioRow(scenario: scenario, showsDate: !sectionID.contains("•"))
+                            // Sections of a day already show the date in their header.
+                            ScenarioRow(scenario: scenario, isInDaySection: sectionID.contains("•"))
                         }
                     }
                 }
@@ -47,7 +47,7 @@ struct ScenarioView: View {
             }
         }
         .alert("Not available", isPresented: $isDisableAlertPresented) {
-            Button("Cancel", role: .cancel) { }
+            Button("OK", role: .cancel) { }
         } message: {
             Text(disableAlertString)
         }
@@ -59,14 +59,19 @@ struct ScenarioView: View {
     }
 
     // MARK: - Functions
+    private func title(of sectionID: String) -> String {
+        if let day = sectionID.wholeMatch(of: #/day (\d+) • (.+)/#)?.output {
+            return String(localized: "Day \(String(day.1))") + " • " + day.2
+        }
+        return sectionID == "kit" ? String(localized: "Kit") : sectionID.capitalizingFirstLetter()
+    }
+
     private func open(_ scenario: Scenario) {
         guard scenario.used == nil || scenario.isCountingDown else { return }
         if let reason = scenario.disabled {
             disableAlertString = String(localized: .init(reason))
             isDisableAlertPresented = true
-        } else if !DateInRegion().isInRange(
-            date: scenario.available, and: scenario.expire, orEqual: false, granularity: .second
-        ) {
+        } else if !scenario.isAvailable(at: .now) {
             disableAlertString = String(
                 format: String(localized: "Only available at\n%d/%d/%d %d:%02d ~ %d/%d/%d %d:%02d"),
                 scenario.available.year, scenario.available.month, scenario.available.day,
@@ -83,10 +88,11 @@ struct ScenarioView: View {
 
 private struct ScenarioRow: View {
     let scenario: Scenario
-    let showsDate: Bool
+    let isInDaySection: Bool
 
-    private var color: Color {
+    private func color(isAvailable: Bool) -> Color {
         guard scenario.used == nil else { return .green }
+        guard isAvailable else { return .gray }
         switch scenario.symbol {
         case "pencil": return Color(red: 88/255, green: 174/255, blue: 196/255)
         case "takeoutbag.and.cup.and.straw": return .purple
@@ -105,21 +111,26 @@ private struct ScenarioRow: View {
         let start = scenario.available, end = scenario.expire
         let startTime = String(format: "%d:%02d", start.hour, start.minute)
         let endTime = String(format: "%d:%02d", end.hour, end.minute)
-        guard showsDate else { return "\(startTime) ~ \(endTime)" }
         if start.month == end.month && start.day == end.day {
-            return "\(start.month)/\(start.day) • \(startTime) ~ \(endTime)"
+            return isInDaySection ? "\(startTime) ~ \(endTime)" : "\(start.month)/\(start.day) • \(startTime) ~ \(endTime)"
         }
         return "\(start.month)/\(start.day) • \(startTime) ~ \(end.month)/\(end.day) • \(endTime)"
     }
 
     var body: some View {
+        TimelineView(.everyMinute) { _ in
+            row(isAvailable: scenario.isAvailable(at: .now))
+        }
+    }
+
+    private func row(isAvailable: Bool) -> some View {
         let iconSize = UIScreen.main.bounds.width * 0.09
-        HStack {
+        return HStack {
             Image(systemName: scenario.used == nil ? scenario.symbol : "checkmark.circle.fill")
                 .font(.callout.bold())
                 .foregroundColor(.white)
                 .frame(width: iconSize, height: iconSize)
-                .background(color)
+                .background(color(isAvailable: isAvailable))
                 .cornerRadius(UIScreen.main.bounds.width * 0.028)
 
             VStack(alignment: .leading) {
@@ -130,8 +141,11 @@ private struct ScenarioRow: View {
                     .foregroundColor(.gray)
             }
             Spacer()
-            if scenario.used == nil && scenario.disabled == nil {
-                Image(systemName: "chevron.right").foregroundColor(.gray)
+            if scenario.used == nil {
+                Image(systemName: isAvailable ? "chevron.right" : "lock.fill")
+                    .foregroundColor(.gray)
+                    .accessibilityHidden(isAvailable)
+                    .accessibilityLabel(Text("Not available"))
             }
         }
     }

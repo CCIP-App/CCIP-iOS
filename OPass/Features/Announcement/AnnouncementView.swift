@@ -38,51 +38,17 @@ struct AnnouncementView: View {
         Form {
             ForEach(announcements, id: \.self) { announcement in
                 Section {
-                    Button {
-                        if let url = announcement.url {
+                    if let url = announcement.url {
+                        Button {
                             Constants.openInAppSafari(forURL: url, style: colorScheme)
-                        }
-                    } label: {
-                        HStack {
-                            Rectangle()
-                                .fill(Color.accentColor)
-                                .frame(width: 3)
-                                .cornerRadius(2)
-                                .padding(.vertical, 5)
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(announcement.localized())
-                                    .font(.headline)
-                                    .foregroundStyle(Color.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-
-                                HStack {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "calendar")
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
-
-                                        Text(formatDate(announcement.datetime))
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
-                                    }
-
-                                    if announcement.url != nil {
-                                        Spacer()
-
-                                        Text("View Details")
-                                            .font(.caption)
-                                            .foregroundColor(.accentColor)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 12)
-                                                    .fill(Color.accentColor.opacity(0.15))
-                                            )
-                                    }
-                                }
-                            }
-                        }
+                        } label: { announcementCard(announcement) }
+                    } else {
+                        announcementCard(announcement)
+                    }
+                }
+                .contextMenu {
+                    Button("Copy", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = announcement.localized()
                     }
                 }
             }
@@ -95,6 +61,53 @@ struct AnnouncementView: View {
         .background(Color(.systemBackground))
         .refreshable {
             await viewModel.loadAnnouncements(event: event, reload: true)
+        }
+    }
+
+    private func announcementCard(_ announcement: Announcement) -> some View {
+        HStack {
+            Rectangle()
+                .fill(Color.accentColor)
+                .frame(width: 3)
+                .cornerRadius(2)
+                .padding(.vertical, 5)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(announcement.localized())
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack { dateAndLink(of: announcement) }
+                    VStack(alignment: .leading) { dateAndLink(of: announcement) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func dateAndLink(of announcement: Announcement) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "calendar")
+            Text(formatDate(announcement.datetime))
+        }
+        .font(.caption)
+        .foregroundStyle(.gray)
+
+        if announcement.url != nil {
+            Spacer(minLength: 0)
+
+            Text("View Details")
+                .font(.caption)
+                .foregroundColor(.accentColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.accentColor.opacity(0.15))
+                )
         }
     }
 

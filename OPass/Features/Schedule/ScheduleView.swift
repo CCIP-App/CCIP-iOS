@@ -63,9 +63,10 @@ struct ScheduleContainerView: View {
 
 struct ScheduleView: View {
     @EnvironmentObject private var event: EventStore
-    @EnvironmentObject private var router: Router
 
-    @State var tabProgress: CGFloat = 0
+    @State private var tabProgress: CGFloat = 0
+    @State private var didScrollToCurrentSessions = false
+    @AppStorage("AutoSelectScheduleDay") private var autoSelectScheduleDay = true
     @Binding var selectedDay: Int?
     @Binding var filters: ScheduleFilter
     @Binding var isError: Bool
@@ -160,30 +161,33 @@ struct ScheduleView: View {
 
     @ViewBuilder
     private func sessionList(_ sessions: OrderedDictionary<DateInRegion, [Session]>) -> some View {
-        ScrollView(.vertical) {
-            LazyVStack {
-                ForEach(sessions.values, id: \.first?.start) { sessions in
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(sessions) { session in
-                            VStack(spacing: 0) {
-                                if session.id != sessions.first?.id { Divider() }
-                                Button {
-                                    router.forward(ScheduleDestinations.session(session))
-                                } label: {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack {
+                    ForEach(sessions.elements, id: \.key) { _, sessions in
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(sessions) { session in
+                                VStack(spacing: 0) {
+                                    if session.id != sessions.first?.id { Divider() }
                                     SessionOverView(session: session)
-                                        .padding(.vertical, 10)
-                                        .padding(.horizontal, 15)
                                 }
                             }
                         }
+                        .background(.sectionBackground)
+                        .cornerRadius(10)
+                        .padding(.top)
                     }
-                    .background(.sectionBackground)
-                    .cornerRadius(10)
-                    .padding(.bottom)
                 }
+                .padding([.horizontal, .bottom])
             }
-            .padding()
-
+            .onAppear {
+                // Once, so that the list stays where the user left it.
+                guard autoSelectScheduleDay, !didScrollToCurrentSessions,
+                      let start = sessions.currentStart(at: .now)
+                else { return }
+                didScrollToCurrentSessions = true
+                proxy.scrollTo(start, anchor: .top)
+            }
         }
         .refreshable { try? await event.loadSchedule(reload: true) }
         .containerRelativeFrame(.horizontal)
@@ -235,17 +239,21 @@ private struct SelectDayView: View {
                     Button {
                         withAnimation { self.selectedDay = index }
                     } label: {
-                        HStack {
-                            Text("\(sessions[index].keys[0].month)/\(sessions[index].keys[0].day)")
-                            Text(sessions[index].keys[0].weekdayName)
-                        }
+                        (Text("\(sessions[index].keys[0].month)/\(sessions[index].keys[0].day)")
+                            + Text(verbatim: " ")
+                            + Text(sessions[index].keys[0].weekdayName))
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.medium)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .padding(.horizontal, 6)
                         .foregroundColor(titleColor(index))
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, 11)
                         .padding(.top, 3)
+                        .contentShape(.rect)
                     }
+                    .accessibilityAddTraits(index == selectedDay ? .isSelected : [])
                 }
             }
             .background {
@@ -314,6 +322,7 @@ private struct FilterMenuView: View {
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .symbolVariant(filters.isEmpty ? .none : .fill)
+                .accessibilityLabel(Text("Filter"))
         }
         .sheet(item: $presentedOption) { FilterSheetView(option: $0, schedule: schedule, filters: $filters) }
     }

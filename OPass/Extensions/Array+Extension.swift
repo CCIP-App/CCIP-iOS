@@ -25,3 +25,10 @@ extension Array: @retroactive RawRepresentable where Element == String {
         return jsonString
     }
 }
+
+extension [String] {
+    /// The items joined by the separator of the app's language.
+    var localizedList: String {
+        return joined(separator: Bundle.main.preferredLocalizations.first == "zh-Hant" ? "、" : ", ")
+    }
+}

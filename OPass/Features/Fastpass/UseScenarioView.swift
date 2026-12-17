@@ -22,7 +22,13 @@ struct UseScenarioView: View {
     @EnvironmentObject private var event: EventStore
     @State private var viewState: ViewState
     @State private var isHttp403AlertPresented = false
+    @AppStorage("HapticFeedback") private var hapticFeedback = true
     @Environment(\.dismiss) private var dismiss
+
+    private var isLoading: Bool {
+        if case .loading = viewState { return true }
+        return false
+    }
 
     init(scenario: Scenario) {
         self.scenario = scenario
@@ -47,10 +53,14 @@ struct UseScenarioView: View {
                 case .used(let date):
                     SuccessScenarioView(scenario: scenario, usedDate: date)
                 case .failed:
-                    ContentUnavailableView(
-                        "Faild to confirm \(scenario.title.localized())",
-                        systemImage: "exclamationmark.triangle.fill",
-                        description: Text("Check your network status or try again"))
+                    ContentUnavailableView {
+                        Label("Faild to confirm \(scenario.title.localized())", systemImage: "exclamationmark.triangle.fill")
+                    } description: {
+                        Text("Check your network status or try again")
+                    } actions: {
+                        Button("Try Again") { useScenario() }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             }
             .navigationTitle(scenario.title.localized())
@@ -64,6 +74,7 @@ struct UseScenarioView: View {
             }
             .http403Alert(isPresented: $isHttp403AlertPresented, action: { dismiss() })
         }
+        .interactiveDismissDisabled(isLoading)
         .trackScreen("UseScenarioView")
     }
 
@@ -123,7 +134,11 @@ struct UseScenarioView: View {
         viewState = .loading
         Task {
             do {
-                viewState = try await event.use(scenario: scenario.id) ? .used(at: .now) : .failed
+                let isUsed = try await event.use(scenario: scenario.id)
+                viewState = isUsed ? .used(at: .now) : .failed
+                if hapticFeedback {
+                    UINotificationFeedbackGenerator().notificationOccurred(isUsed ? .success : .error)
+                }
             } catch {
                 switch LoadFailure(error) {
                 case .forbidden: isHttp403AlertPresented = true
@@ -231,6 +246,9 @@ private struct TimerView: View {
         })
         .background(backgroundColor)
         .cornerRadius(10)
+        // The staff has to see the remaining time.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onReceive(timer) { _ in
             let remaining = Double(scenario.countdown) - Date().timeIntervalSince(usedDate)
             if remaining <= 0 { onFinish() } else { time = remaining }

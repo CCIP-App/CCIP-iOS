@@ -46,6 +46,24 @@ struct ScenarioTests {
     }
 }
 
+struct ScenarioAvailabilityTests {
+    func scenario(disabled: String? = nil) throws -> Scenario {
+        try decode("""
+            {"id": "kit", "order": 0, "display_text": {"zh-TW": "", "en-US": ""}, "disabled": \(disabled.map { "\"\($0)\"" } ?? "null"),
+             "available_time": 1000, "expire_time": 2000, "countdown": 0, "attr": {}}
+            """)
+    }
+
+    @Test(arguments: [(999, false), (1001, true), (1999, true), (2000, false)])
+    func isAvailableBetweenItsTimes(time: Double, isAvailable: Bool) throws {
+        #expect(try scenario().isAvailable(at: Date(timeIntervalSince1970: time)) == isAvailable)
+    }
+
+    @Test func disabledScenarioIsNeverAvailable() throws {
+        #expect(!(try scenario(disabled: "reason").isAvailable(at: Date(timeIntervalSince1970: 1500))))
+    }
+}
+
 struct AttendeeTests {
     @Test func missingObjectIdIsADecodingError() {
         #expect(throws: DecodingError.self) { try Oid.transform([:]) }

@@ -16,15 +16,7 @@ struct SessionView: View {
     @EnvironmentObject private var event: EventStore
     @State private var isEventEditViewPresented = false
     @State private var isNavigationTitlePresented = false
-    @State private var presentNotifiedAlert = false
     @State private var navigationY_Coordinate: CGFloat = .zero
-    @AppStorage("NotifiedAlert") private var notifiedAlert = true
-    @AppStorage("HapticFeedback") private var hapticFeedback = true
-    @Environment(\.scenePhase) private var scenePhase
-    /// Whether the user went to Settings to allow notifications for this session.
-    @State private var isReminderPending = false
-
-    private var isLiked: Bool { event.isLiked(session) }
 
     var body: some View {
         ScrollView {
@@ -82,23 +74,7 @@ struct SessionView: View {
 
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
-                    SFButton("Favorite", systemName: isLiked ? "heart.fill" : "heart", action: toggleLiked)
-                        .accessibilityAddTraits(isLiked ? .isSelected : [])
-                    .alert("Get notified", isPresented: $presentNotifiedAlert) {
-                        Button("Settings") {
-                            Constants.openInOS(forURL: URL(string: UIApplication.openSettingsURLString)!)
-                            isReminderPending = true
-                        }
-                        Button("Don't Ask Again", role: .destructive) { notifiedAlert = false }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?")
-                    }
-                    .onChange(of: scenePhase) {
-                        guard scenePhase == .active, isReminderPending else { return }
-                        isReminderPending = false
-                        Task { await event.scheduleReminder(for: session) }
-                    }
+                    FavoriteButton(session: session)
 
                     Menu {
                         Button {
@@ -167,22 +143,8 @@ struct SessionView: View {
                 caption: Text("Broadcast"),
                 value: broadcast
                     .compactMap { event.schedule?.rooms[$0]?.localized().name }
-                    .joined(separator: Bundle.main.preferredLocalizations.first == "zh-Hant" ? "、" : ", ")
+                    .localizedList
             )
-        }
-    }
-
-    private func toggleLiked() {
-        let liked = !isLiked
-        event.setLiked(liked, for: session)
-        SoundManager.shared.play(sound: liked ? .din : .don)
-        if hapticFeedback {
-            UINotificationFeedbackGenerator().notificationOccurred(liked ? .success : .warning)
-        }
-        guard liked else { return }
-        Task {
-            let isAllowed = await event.scheduleReminder(for: session)
-            if !isAllowed && notifiedAlert { presentNotifiedAlert = true }
         }
     }
 }
@@ -211,20 +173,19 @@ private struct TagsSection: View {
     }
 }
 
-//Feature button size need to be fixed not dynamic
 private struct FeatureButtons: View {
 
     @Environment(\.colorScheme) var colorScheme
-    private let features: [(url: URL, systemImage: String, title: String)]
+    private let features: [(url: URL, systemImage: String, title: LocalizedStringKey)]
     private let buttonSize = CGFloat(62)
 
     init(session: Session) {
         features = [
             (session.live, "video", "Live"),
-            (session.co_write, "keyboard", "CoWriting"),
-            (session.record, "play", "Record"),
-            (session.slide, "paperclip", "Slide"),
-            (session.qa, "questionmark", "QA")
+            (session.co_write, "keyboard", "Co-writing"),
+            (session.record, "play", "Recording"),
+            (session.slide, "paperclip", "Slides"),
+            (session.qa, "questionmark", "Q&A")
         ].compactMap { (link, systemImage, title) in
             link.flatMap { URL(string: $0) }.map { ($0, systemImage, title) }
         }
@@ -233,21 +194,23 @@ private struct FeatureButtons: View {
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 12) {
-                ForEach(features, id: \.title) { feature in
-                    VStack {
-                        Button {
-                            open(feature.url)
-                        } label: {
+                ForEach(features, id: \.systemImage) { feature in
+                    Button {
+                        open(feature.url)
+                    } label: {
+                        VStack {
                             Image(systemName: feature.systemImage)
                                 .font(.system(size: 23, weight: .semibold, design: .rounded))
                                 .foregroundColor(colorScheme == .dark ? .gray : Color(red: 72/255, green: 72/255, blue: 74/255))
                                 .frame(width: buttonSize, height: buttonSize)
                                 .background(.sectionBackground)
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .accessibilityHidden(true)
+                            Text(feature.title)
+                                .font(.caption2)
+                                .foregroundStyle(Color.primary)
+                                .multilineTextAlignment(.center)
                         }
-                        Text(LocalizedStringKey(feature.title))
-                            .font(.caption2)
-                            .multilineTextAlignment(.center)
                     }
                 }
             }
@@ -467,7 +430,7 @@ private struct DescriptionSection: View {
                 .padding(.leading, 26)
 
             VStack {
-                Markdown(description, font: .footnote) { url in
+                Markdown(description, font: .subheadline) { url in
                     Constants.openInAppSafari(forURL: url, style: colorScheme)
                 }
                 .lineSpacing(4)

@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import OrderedCollections
 import Testing
 import UserNotifications
 @testable import OPass
@@ -76,5 +77,29 @@ struct ReminderTests {
     @Test func pastSessionsHaveNoReminder() throws {
         #expect(EventStore(.mock()).reminderRequest(for: try makeSession(start: .now - 3600)) == nil)
         #expect(EventStore(.mock()).reminderRequest(for: try makeSession(start: .now + 60)) == nil)
+    }
+}
+
+struct SessionTimeTests {
+    let start = Date(timeIntervalSince1970: 1_806_192_000)
+
+    @Test func isOngoingFromStartToEnd() throws {
+        let session = try makeSession(start: start)  // Lasts half an hour
+        #expect(!session.isOngoing(at: start - 1))
+        #expect(session.isOngoing(at: start))
+        #expect(!session.hasEnded(at: start + 1799))
+        #expect(session.hasEnded(at: start + 1800))
+        #expect(!session.isOngoing(at: start + 1800))
+    }
+
+    @Test func findsTheSessionsThatStartedLast() throws {
+        let sessions = try OrderedDictionary(grouping: [0, 3600, 7200].map {
+            try makeSession(id: "\($0)", start: start + $0)
+        }, by: \.start)
+        #expect(sessions.currentStart(at: start - 1) == nil)
+        #expect(sessions.currentStart(at: start + 60)?.date == start)
+        #expect(sessions.currentStart(at: start + 2400)?.date == start)  // Between two sessions
+        #expect(sessions.currentStart(at: start + 3600)?.date == start + 3600)
+        #expect(sessions.currentStart(at: start + 7200 + 1800) == nil)  // The day is over
     }
 }

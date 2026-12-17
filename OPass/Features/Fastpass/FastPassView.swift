@@ -33,12 +33,8 @@ struct FastPassView: View {
                 }
             } else if event.attendee != nil {
                 ScenarioView()
-                    .task {
-                        do { try await event.loadAttendee() } catch {
-                            // The attendee loaded earlier stays on screen.
-                            isHttp403AlertPresented = LoadFailure(error) == .forbidden
-                        }
-                    }
+                    .task { await refresh() }
+                    .refreshable { await refresh() }
             } else {
                 ProgressView("Loading")
                     .task {
@@ -60,6 +56,13 @@ struct FastPassView: View {
         }
         .http403Alert(isPresented: $isHttp403AlertPresented)
         .trackScreen("FastPassView")
+    }
+
+    /// Updates the attendee on screen, which stays there if that fails.
+    private func refresh() async {
+        do { try await event.loadAttendee() } catch {
+            isHttp403AlertPresented = LoadFailure(error) == .forbidden
+        }
     }
 }
 

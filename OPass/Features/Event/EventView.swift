@@ -13,6 +13,7 @@ struct EventView: View {
     @EnvironmentObject private var event: EventStore
     @EnvironmentObject private var router: Router
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var wifiFeature: Feature?
 
     // MARK: - Views
@@ -31,7 +32,10 @@ struct EventView: View {
         .scrollContentBackground(.hidden)
         .background(.sectionBackground)
         .toolbar { toolbar }
-        .sheet(item: $wifiFeature) { WiFiView(feature: $0) }
+        .sheet(item: $wifiFeature) { feature in
+            // A single network is joined right away, so its sheet only appears after that failed.
+            WiFiView(feature: feature, didFailToJoin: feature.wifi?.count == 1)
+        }
         .contentMargins(.top, 10)
         .trackScreen("EventView")
     }
@@ -61,66 +65,52 @@ struct EventView: View {
         }
     }
 
+    /// Large text gets fewer columns, or a list, so that titles aren't broken in the middle of a word.
+    @ViewBuilder
     private var featureGrid: some View {
-        let spacing = UIApplication.size.width * 0.0545454
-        let features = event.availableFeatures
-        return VStack(spacing: 8) {
-            ForEach(Array(stride(from: 0, to: features.count, by: 4)), id: \.self) { start in
-                HStack(alignment: .top, spacing: spacing) {
-                    ForEach(features[start..<min(start + 4, features.count)], id: \.self) { feature in
-                        featureButton(of: feature)
-                            .padding(.bottom, 5)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity)
-                    }
-                    if features.count - start < 4 {
-                        ForEach(0..<(4 - (features.count - start)), id: \.self) { _ in
-                            Color.clear.frame(maxWidth: .infinity)
+        if dynamicTypeSize > .xLarge {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(event.availableFeatures, id: \.self) { feature in
+                    Button { featureAction(of: feature) } label: {
+                        HStack(spacing: 16) {
+                            FeatureIcon(feature: feature).frame(width: 64)
+                            Text(feature.title.localized())
+                                .font(.headline)
+                                .multilineTextAlignment(.leading)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .buttonStyle(FeatureButtonStyle())
                 }
             }
+        } else {
+            featureGrid(columns: dynamicTypeSize > .large ? 3 : 4)
         }
     }
 
-    private func featureButton(of feature: Feature) -> some View {
-        VStack {
-            Button {
-                featureAction(of: feature)
-            } label: {
-                Rectangle()
-                    .aspectRatio(0.8484848, contentMode: .fit)
-                    .foregroundColor(.clear)
-                    .overlay {
-                        GeometryReader { geometry in
-                            let width = geometry.size.width
-                            Group {
-                                if let image = feature.iconImage {
-                                    image
-                                        .renderingMode(.template)
-                                        .interpolation(.none)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: width * 0.8, height: width * 0.8)
-                                } else {
-                                    Image(systemName: feature.symbol)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: width * 0.7, height: width * 0.65)
-                                }
+    private func featureGrid(columns: Int) -> some View {
+        let features = event.availableFeatures
+        return VStack(spacing: 13) {
+            ForEach(Array(stride(from: 0, to: features.count, by: columns)), id: \.self) { start in
+                HStack(alignment: .top, spacing: UIApplication.size.width * 0.0545454) {
+                    ForEach(features[start..<min(start + columns, features.count)], id: \.self) { feature in
+                        Button { featureAction(of: feature) } label: {
+                            VStack {
+                                FeatureIcon(feature: feature)
+                                Text(feature.title.localized())
+                                    .font(.custom("RobotoCondensed-Regular", size: 11, relativeTo: .caption2))
+                                    .multilineTextAlignment(.center)
                             }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
                         }
+                        .buttonStyle(FeatureButtonStyle())
                     }
+                    ForEach(min(features.count - start, columns)..<columns, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
             }
-            .buttonStyle(.bordered)
-            .tint(feature.color)
-            .buttonBorderShape(.roundedRectangle(radius: 26))
-
-            Text(feature.title.localized())
-                .font(.custom("RobotoCondensed-Regular", size: 11, relativeTo: .caption2))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -152,7 +142,7 @@ struct EventView: View {
             router.forward(FeatureDestinations.announcement)
         case .wifi:
             if let wifi = feature.wifi, wifi.count == 1 {
-                NEHotspot.ConnectWiFi(SSID: wifi[0].ssid, withPass: wifi[0].password)
+                Task { if !(await NEHotspot.join(wifi[0])) { wifiFeature = feature } }
             } else {
                 wifiFeature = feature
             }
@@ -165,5 +155,51 @@ struct EventView: View {
                 Constants.openInAppSafari(forURL: url, style: colorScheme)  // TODO: Custom Webview
             }
         }
+    }
+}
+
+private struct FeatureIcon: View {
+    let feature: Feature
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                GeometryReader { geometry in
+                    let width = geometry.size.width
+                    Group {
+                        if let image = feature.iconImage {
+                            image
+                                .renderingMode(.template)
+                                .interpolation(.none)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: width * 0.55, height: width * 0.55)
+                        } else {
+                            Image(systemName: feature.symbol)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: width * 0.52, height: width * 0.46)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .foregroundStyle(feature.color)
+            .background(
+                feature.color.opacity(colorScheme == .dark ? 0.25 : 0.18),
+                in: .rect(cornerRadius: 26, style: .continuous)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+private struct FeatureButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }

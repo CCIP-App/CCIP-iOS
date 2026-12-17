@@ -11,8 +11,6 @@ import SwiftUI
 
 struct ScheduleSearchView: View {
     let schedule: Schedule
-    @EnvironmentObject private var event: EventStore
-    @EnvironmentObject private var router: Router
 
     @State private var searchText = ""
     @State private var searchActive = true
@@ -26,6 +24,10 @@ struct ScheduleSearchView: View {
                     terms.allSatisfy { term in
                         session.en.title.range(of: term, options: .caseInsensitive) != nil
                             || session.zh.title.range(of: term, options: .caseInsensitive) != nil
+                            || session.speakers.compactMap { schedule.speakers[$0] }.contains { speaker in
+                                speaker.en.name.range(of: term, options: .caseInsensitive) != nil
+                                    || speaker.zh.name.range(of: term, options: .caseInsensitive) != nil
+                            }
                     }
                 }
                 return sessions.isEmpty ? nil : sessions
@@ -44,11 +46,8 @@ struct ScheduleSearchView: View {
                         ForEach(result.elements.indices, id: \.self) { index in
                             Section {
                                 ForEach(result.values[index]) { session in
-                                    Button {
-                                        router.forward(ScheduleDestinations.session(session))
-                                    } label: {
-                                        SessionOverView(session: session)
-                                    }
+                                    SessionOverView(session: session)
+                                        .listRowInsets(.init())
                                 }
                             } header: {
                                 if index == 0 {
@@ -67,7 +66,7 @@ struct ScheduleSearchView: View {
             text: $searchText,
             isPresented: $searchActive,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search title"
+            prompt: "Search titles and speakers"
         )
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Search")

@@ -93,6 +93,8 @@ private struct EventRow: View {
     @State private var preloadLogoImage: Image? = nil
 
     private let logger = Logger(subsystem: "app.opass.ccip", category: "EventListView")
+    private var isSelected: Bool { event.id == store.eventId }
+
     var body: some View {
         Button {
             store.eventId = event.id
@@ -129,12 +131,15 @@ private struct EventRow: View {
 
                 Spacer()
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(.gray.opacity(0.55))
-                    .padding(.trailing, 1.5)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.blue)
+                        .accessibilityHidden(true)
+                }
             }
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
