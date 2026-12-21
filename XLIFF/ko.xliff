@@ -197,12 +197,12 @@
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
         <source>Failed to Load Event List</source>
-        <target state="translated">행사 목록을 불러오지 못했습니다</target>
+        <target state="needs-translation">행사 목록을 불러오지 못했습니다</target>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
         <source>Failed to confirm %@</source>
-        <target state="translated">%@ 사용에 실패했습니다</target>
+        <target state="needs-translation">%@ 사용에 실패했습니다</target>
         <note/>
       </trans-unit>
       <trans-unit id="Fast Pass" xml:space="preserve">
@@ -257,7 +257,7 @@
       </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
         <source>Invalid token</source>
-        <target state="translated">토큰이 올바르지 않습니다</target>
+        <target state="needs-translation">토큰이 올바르지 않습니다</target>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
@@ -561,7 +561,7 @@ Would you like to allow OPass notifications in Settings?</source>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
         <source>THU</source>
-        <target state="translated">목</target>
+        <target state="needs-translation">목</target>
         <note/>
       </trans-unit>
       <trans-unit id="TUE" xml:space="preserve">

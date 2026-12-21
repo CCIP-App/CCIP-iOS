@@ -197,12 +197,12 @@
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
         <source>Failed to Load Event List</source>
-        <target state="translated">無法載入活動列表</target>
+        <target state="needs-translation">無法載入活動列表</target>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
         <source>Failed to confirm %@</source>
-        <target state="translated">無法確認%@</target>
+        <target state="needs-translation">無法確認%@</target>
         <note/>
       </trans-unit>
       <trans-unit id="Fast Pass" xml:space="preserve">
@@ -257,7 +257,7 @@
       </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
         <source>Invalid token</source>
-        <target state="translated">無效的驗證碼</target>
+        <target state="needs-translation">無效的驗證碼</target>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
@@ -561,7 +561,7 @@ Would you like to allow OPass notifications in Settings?</source>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
         <source>THU</source>
-        <target state="translated">四</target>
+        <target state="needs-translation">四</target>
         <note/>
       </trans-unit>
       <trans-unit id="TUE" xml:space="preserve">

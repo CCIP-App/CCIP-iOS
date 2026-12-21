@@ -197,12 +197,12 @@
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
         <source>Failed to Load Event List</source>
-        <target state="translated">Gagal Memuat Daftar Acara</target>
+        <target state="needs-translation">Gagal Memuat Daftar Acara</target>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
         <source>Failed to confirm %@</source>
-        <target state="translated">Gagal mengonfirmasi %@</target>
+        <target state="needs-translation">Gagal mengonfirmasi %@</target>
         <note/>
       </trans-unit>
       <trans-unit id="Fast Pass" xml:space="preserve">
@@ -257,7 +257,7 @@
       </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
         <source>Invalid token</source>
-        <target state="translated">Token tidak valid</target>
+        <target state="needs-translation">Token tidak valid</target>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
@@ -561,7 +561,7 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
         <source>THU</source>
-        <target state="translated">KAM</target>
+        <target state="needs-translation">KAM</target>
         <note/>
       </trans-unit>
       <trans-unit id="TUE" xml:space="preserve">
