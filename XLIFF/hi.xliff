@@ -2,7 +2,7 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
   <file original="Supporting Files/Localizable.xcstrings" source-language="en" target-language="hi" datatype="plaintext">
     <header>
-      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.6" build-num="17F113"/>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="27.1" build-num="27A9275"/>
     </header>
     <body>
       <trans-unit id="&quot;%@&quot; in room &quot;%@&quot;, please keep your time of buffer to reach the room." xml:space="preserve">
@@ -11,6 +11,14 @@
       </trans-unit>
       <trans-unit id="%d:%02d ~ %d:%02d • %d minutes" xml:space="preserve">
         <source>%d:%02d ~ %d:%02d • %d minutes</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld announcements" xml:space="preserve">
+        <source>%lld announcements</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="1 announcement" xml:space="preserve">
+        <source>1 announcement</source>
         <note/>
       </trans-unit>
       <trans-unit id="About" xml:space="preserve">
@@ -69,6 +77,10 @@
         <source>Close</source>
         <note/>
       </trans-unit>
+      <trans-unit id="Co-writing" xml:space="preserve">
+        <source>Co-writing</source>
+        <note/>
+      </trans-unit>
       <trans-unit id="Complete" xml:space="preserve">
         <source>Complete</source>
         <note/>
@@ -81,8 +93,20 @@
         <source>Continue</source>
         <note/>
       </trans-unit>
+      <trans-unit id="Copy" xml:space="preserve">
+        <source>Copy</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Copy Password" xml:space="preserve">
+        <source>Copy Password</source>
+        <note/>
+      </trans-unit>
       <trans-unit id="Copy Token" xml:space="preserve">
         <source>Copy Token</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Couldn't join the network. Copy the password and join it in the Settings app." xml:space="preserve">
+        <source>Couldn't join the network. Copy the password and join it in the Settings app.</source>
         <note/>
       </trans-unit>
       <trans-unit id="Couldn't verify your identity" xml:space="preserve">
@@ -91,6 +115,10 @@
       </trans-unit>
       <trans-unit id="Dark Mode" xml:space="preserve">
         <source>Dark Mode</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Day %@" xml:space="preserve">
+        <source>Day %@</source>
         <note/>
       </trans-unit>
       <trans-unit id="Dim Past Sessions" xml:space="preserve">
@@ -130,11 +158,11 @@
         <note/>
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
-        <source>Faild to Load Event List</source>
+        <source>Failed to Load Event List</source>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
-        <source>Faild to confirm %@</source>
+        <source>Failed to confirm %@</source>
         <note/>
       </trans-unit>
       <trans-unit id="Fast Pass" xml:space="preserve">
@@ -143,6 +171,10 @@
       </trans-unit>
       <trans-unit id="Favorite" xml:space="preserve">
         <source>Favorite</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Filter" xml:space="preserve">
+        <source>Filter</source>
         <note/>
       </trans-unit>
       <trans-unit id="Filter %@" xml:space="preserve">
@@ -169,12 +201,28 @@
         <source>Haptic Feedback</source>
         <note/>
       </trans-unit>
+      <trans-unit id="Hide Token" xml:space="preserve">
+        <source>Hide Token</source>
+        <note/>
+      </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
-        <source>Invaild token</source>
+        <source>Invalid token</source>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
         <source>Invalid URL</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Join" xml:space="preserve">
+        <source>Join</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Kit" xml:space="preserve">
+        <source>Kit</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Live" xml:space="preserve">
+        <source>Live</source>
         <note/>
       </trans-unit>
       <trans-unit id="Loading" xml:space="preserve">
@@ -213,6 +261,10 @@
         <source>Not available</source>
         <note/>
       </trans-unit>
+      <trans-unit id="Now" xml:space="preserve">
+        <source>Now</source>
+        <note/>
+      </trans-unit>
       <trans-unit id="OK" xml:space="preserve">
         <source>OK</source>
         <note/>
@@ -229,8 +281,9 @@
         <source>OPass Room 2</source>
         <note/>
       </trans-unit>
-      <trans-unit id="OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?" xml:space="preserve">
-        <source>OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?</source>
+      <trans-unit id="OPass can send you notification just before the session starts.&#10;Would you like to allow OPass notifications in Settings?" xml:space="preserve">
+        <source>OPass can send you notification just before the session starts.
+Would you like to allow OPass notifications in Settings?</source>
         <note/>
       </trans-unit>
       <trans-unit id="Official Website" xml:space="preserve">
@@ -262,10 +315,6 @@
         <source>Places</source>
         <note/>
       </trans-unit>
-      <trans-unit id="Please allow OPass to access your calendar under OPass in your device's settings." xml:space="preserve">
-        <source>Please allow OPass to access your calendar under OPass in your device's settings.</source>
-        <note/>
-      </trans-unit>
       <trans-unit id="Please allow OPass to access your camera under OPass in your device's settings." xml:space="preserve">
         <source>Please allow OPass to access your camera under OPass in your device's settings.</source>
         <note/>
@@ -288,6 +337,14 @@
       </trans-unit>
       <trans-unit id="Privacy Policy" xml:space="preserve">
         <source>Privacy Policy</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Q&amp;A" xml:space="preserve">
+        <source>Q&amp;A</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Recording" xml:space="preserve">
+        <source>Recording</source>
         <note/>
       </trans-unit>
       <trans-unit id="Refresh" xml:space="preserve">
@@ -334,8 +391,8 @@
         <source>Search</source>
         <note/>
       </trans-unit>
-      <trans-unit id="Search title" xml:space="preserve">
-        <source>Search title</source>
+      <trans-unit id="Search titles and speakers" xml:space="preserve">
+        <source>Search titles and speakers</source>
         <note/>
       </trans-unit>
       <trans-unit id="Select Event" xml:space="preserve">
@@ -362,8 +419,16 @@
         <source>Share</source>
         <note/>
       </trans-unit>
+      <trans-unit id="Show Token" xml:space="preserve">
+        <source>Show Token</source>
+        <note/>
+      </trans-unit>
       <trans-unit id="Sign Out" xml:space="preserve">
         <source>Sign Out</source>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Slides" xml:space="preserve">
+        <source>Slides</source>
         <note/>
       </trans-unit>
       <trans-unit id="Something Went Wrong" xml:space="preserve">
@@ -383,7 +448,7 @@
         <note/>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
-        <source>THR</source>
+        <source>THU</source>
         <note/>
       </trans-unit>
       <trans-unit id="TUE" xml:space="preserve">

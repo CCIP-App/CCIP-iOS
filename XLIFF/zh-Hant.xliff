@@ -2,7 +2,7 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
   <file original="Supporting Files/Localizable.xcstrings" source-language="en" target-language="zh-Hant" datatype="plaintext">
     <header>
-      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.6" build-num="17F113"/>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="27.1" build-num="27A9275"/>
     </header>
     <body>
       <trans-unit id="&quot;%@&quot; in room &quot;%@&quot;, please keep your time of buffer to reach the room." xml:space="preserve">
@@ -13,6 +13,16 @@
       <trans-unit id="%d:%02d ~ %d:%02d • %d minutes" xml:space="preserve">
         <source>%d:%02d ~ %d:%02d • %d minutes</source>
         <target state="translated">%d:%02d ~ %d:%02d • %d分鐘</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld announcements" xml:space="preserve">
+        <source>%lld announcements</source>
+        <target state="needs-review-l10n">%lld 則公告</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="1 announcement" xml:space="preserve">
+        <source>1 announcement</source>
+        <target state="needs-review-l10n">1 則公告</target>
         <note/>
       </trans-unit>
       <trans-unit id="About" xml:space="preserve">
@@ -85,6 +95,11 @@
         <target state="translated">關閉</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Co-writing" xml:space="preserve">
+        <source>Co-writing</source>
+        <target state="needs-review-l10n">共筆</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Complete" xml:space="preserve">
         <source>Complete</source>
         <target state="translated">完成</target>
@@ -100,9 +115,24 @@
         <target state="translated">繼續</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Copy" xml:space="preserve">
+        <source>Copy</source>
+        <target state="needs-review-l10n">複製</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Copy Password" xml:space="preserve">
+        <source>Copy Password</source>
+        <target state="needs-review-l10n">複製密碼</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Copy Token" xml:space="preserve">
         <source>Copy Token</source>
         <target state="translated">複製驗證碼</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Couldn't join the network. Copy the password and join it in the Settings app." xml:space="preserve">
+        <source>Couldn't join the network. Copy the password and join it in the Settings app.</source>
+        <target state="needs-review-l10n">無法加入此網路，請複製密碼後在「設定」中加入。</target>
         <note/>
       </trans-unit>
       <trans-unit id="Couldn't verify your identity" xml:space="preserve">
@@ -113,6 +143,11 @@
       <trans-unit id="Dark Mode" xml:space="preserve">
         <source>Dark Mode</source>
         <target state="translated">深色模式</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Day %@" xml:space="preserve">
+        <source>Day %@</source>
+        <target state="needs-review-l10n">第 %@ 天</target>
         <note/>
       </trans-unit>
       <trans-unit id="Dim Past Sessions" xml:space="preserve">
@@ -161,12 +196,12 @@
         <note/>
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
-        <source>Faild to Load Event List</source>
+        <source>Failed to Load Event List</source>
         <target state="translated">無法載入活動列表</target>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
-        <source>Faild to confirm %@</source>
+        <source>Failed to confirm %@</source>
         <target state="translated">無法確認%@</target>
         <note/>
       </trans-unit>
@@ -178,6 +213,11 @@
       <trans-unit id="Favorite" xml:space="preserve">
         <source>Favorite</source>
         <target state="translated">喜歡</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Filter" xml:space="preserve">
+        <source>Filter</source>
+        <target state="needs-review-l10n">篩選</target>
         <note/>
       </trans-unit>
       <trans-unit id="Filter %@" xml:space="preserve">
@@ -210,14 +250,34 @@
         <target state="translated">觸覺回饋</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Hide Token" xml:space="preserve">
+        <source>Hide Token</source>
+        <target state="needs-review-l10n">隱藏驗證碼</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
-        <source>Invaild token</source>
+        <source>Invalid token</source>
         <target state="translated">無效的驗證碼</target>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
         <source>Invalid URL</source>
         <target state="translated">無效的網址</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Join" xml:space="preserve">
+        <source>Join</source>
+        <target state="needs-review-l10n">加入</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Kit" xml:space="preserve">
+        <source>Kit</source>
+        <target state="needs-review-l10n">禮包</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Live" xml:space="preserve">
+        <source>Live</source>
+        <target state="needs-review-l10n">直播</target>
         <note/>
       </trans-unit>
       <trans-unit id="Loading" xml:space="preserve">
@@ -265,6 +325,11 @@
         <target state="translated">無法使用</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Now" xml:space="preserve">
+        <source>Now</source>
+        <target state="needs-review-l10n">進行中</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="OK" xml:space="preserve">
         <source>OK</source>
         <target state="translated">OK</target>
@@ -285,9 +350,11 @@
         <target state="translated">OPass 房間 2</target>
         <note/>
       </trans-unit>
-      <trans-unit id="OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?" xml:space="preserve">
-        <source>OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?</source>
-        <target state="translated">OPass 可以在議程開始前向您發送通知。\n您想在「設定」中允許 OPass 通知嗎？</target>
+      <trans-unit id="OPass can send you notification just before the session starts.&#10;Would you like to allow OPass notifications in Settings?" xml:space="preserve">
+        <source>OPass can send you notification just before the session starts.
+Would you like to allow OPass notifications in Settings?</source>
+        <target state="translated">OPass 可以在議程開始前向您發送通知。
+您想在「設定」中允許 OPass 通知嗎？</target>
         <note/>
       </trans-unit>
       <trans-unit id="Official Website" xml:space="preserve">
@@ -327,11 +394,6 @@
         <target state="translated">地點</target>
         <note/>
       </trans-unit>
-      <trans-unit id="Please allow OPass to access your calendar under OPass in your device's settings." xml:space="preserve">
-        <source>Please allow OPass to access your calendar under OPass in your device's settings.</source>
-        <target state="translated">請允許 OPass 在您裝置設定中的 OPass 下存取您的行事曆。</target>
-        <note/>
-      </trans-unit>
       <trans-unit id="Please allow OPass to access your camera under OPass in your device's settings." xml:space="preserve">
         <source>Please allow OPass to access your camera under OPass in your device's settings.</source>
         <target state="translated">請允許 OPass 在您裝置設定中的 OPass 下存取您的相機。</target>
@@ -360,6 +422,16 @@
       <trans-unit id="Privacy Policy" xml:space="preserve">
         <source>Privacy Policy</source>
         <target state="translated">隱私權政策</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Q&amp;A" xml:space="preserve">
+        <source>Q&amp;A</source>
+        <target state="needs-review-l10n">問答</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Recording" xml:space="preserve">
+        <source>Recording</source>
+        <target state="needs-review-l10n">錄影</target>
         <note/>
       </trans-unit>
       <trans-unit id="Refresh" xml:space="preserve">
@@ -417,9 +489,9 @@
         <target state="translated">搜尋</target>
         <note/>
       </trans-unit>
-      <trans-unit id="Search title" xml:space="preserve">
-        <source>Search title</source>
-        <target state="translated">搜尋標題</target>
+      <trans-unit id="Search titles and speakers" xml:space="preserve">
+        <source>Search titles and speakers</source>
+        <target state="needs-review-l10n">搜尋標題或講者</target>
         <note/>
       </trans-unit>
       <trans-unit id="Select Event" xml:space="preserve">
@@ -452,9 +524,19 @@
         <target state="translated">分享</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Show Token" xml:space="preserve">
+        <source>Show Token</source>
+        <target state="needs-review-l10n">顯示驗證碼</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Sign Out" xml:space="preserve">
         <source>Sign Out</source>
         <target state="translated">登出</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Slides" xml:space="preserve">
+        <source>Slides</source>
+        <target state="needs-review-l10n">簡報</target>
         <note/>
       </trans-unit>
       <trans-unit id="Something Went Wrong" xml:space="preserve">
@@ -478,7 +560,7 @@
         <note/>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
-        <source>THR</source>
+        <source>THU</source>
         <target state="translated">四</target>
         <note/>
       </trans-unit>

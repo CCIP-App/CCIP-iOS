@@ -2,7 +2,7 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
   <file original="Supporting Files/Localizable.xcstrings" source-language="en" target-language="id" datatype="plaintext">
     <header>
-      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="26.6" build-num="17F113"/>
+      <tool tool-id="com.apple.dt.xcode" tool-name="Xcode" tool-version="27.1" build-num="27A9275"/>
     </header>
     <body>
       <trans-unit id="&quot;%@&quot; in room &quot;%@&quot;, please keep your time of buffer to reach the room." xml:space="preserve">
@@ -13,6 +13,16 @@
       <trans-unit id="%d:%02d ~ %d:%02d • %d minutes" xml:space="preserve">
         <source>%d:%02d ~ %d:%02d • %d minutes</source>
         <target state="translated">%d:%02d ~ %d:%02d -  %d menit</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="%lld announcements" xml:space="preserve">
+        <source>%lld announcements</source>
+        <target state="needs-review-l10n">%lld pengumuman</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="1 announcement" xml:space="preserve">
+        <source>1 announcement</source>
+        <target state="needs-review-l10n">1 pengumuman</target>
         <note/>
       </trans-unit>
       <trans-unit id="About" xml:space="preserve">
@@ -85,6 +95,11 @@
         <target state="translated">Tutup</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Co-writing" xml:space="preserve">
+        <source>Co-writing</source>
+        <target state="needs-review-l10n">Catatan Bersama</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Complete" xml:space="preserve">
         <source>Complete</source>
         <target state="translated">Selesai</target>
@@ -100,9 +115,24 @@
         <target state="translated">Lanjutkan</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Copy" xml:space="preserve">
+        <source>Copy</source>
+        <target state="needs-review-l10n">Salin</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Copy Password" xml:space="preserve">
+        <source>Copy Password</source>
+        <target state="needs-review-l10n">Salin Kata Sandi</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Copy Token" xml:space="preserve">
         <source>Copy Token</source>
         <target state="translated">Salin Token</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Couldn't join the network. Copy the password and join it in the Settings app." xml:space="preserve">
+        <source>Couldn't join the network. Copy the password and join it in the Settings app.</source>
+        <target state="needs-review-l10n">Tidak dapat bergabung ke jaringan. Salin kata sandi dan sambungkan melalui Pengaturan.</target>
         <note/>
       </trans-unit>
       <trans-unit id="Couldn't verify your identity" xml:space="preserve">
@@ -113,6 +143,11 @@
       <trans-unit id="Dark Mode" xml:space="preserve">
         <source>Dark Mode</source>
         <target state="translated">Mode Gelap</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Day %@" xml:space="preserve">
+        <source>Day %@</source>
+        <target state="needs-review-l10n">Hari %@</target>
         <note/>
       </trans-unit>
       <trans-unit id="Dim Past Sessions" xml:space="preserve">
@@ -161,12 +196,12 @@
         <note/>
       </trans-unit>
       <trans-unit id="Faild to Load Event List" xml:space="preserve">
-        <source>Faild to Load Event List</source>
+        <source>Failed to Load Event List</source>
         <target state="translated">Gagal Memuat Daftar Acara</target>
         <note/>
       </trans-unit>
       <trans-unit id="Faild to confirm %@" xml:space="preserve">
-        <source>Faild to confirm %@</source>
+        <source>Failed to confirm %@</source>
         <target state="translated">Gagal mengonfirmasi %@</target>
         <note/>
       </trans-unit>
@@ -178,6 +213,11 @@
       <trans-unit id="Favorite" xml:space="preserve">
         <source>Favorite</source>
         <target state="translated">Favorit</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Filter" xml:space="preserve">
+        <source>Filter</source>
+        <target state="needs-review-l10n">Filter</target>
         <note/>
       </trans-unit>
       <trans-unit id="Filter %@" xml:space="preserve">
@@ -210,14 +250,34 @@
         <target state="translated">Umpan Balik Haptik</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Hide Token" xml:space="preserve">
+        <source>Hide Token</source>
+        <target state="needs-review-l10n">Sembunyikan Token</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Invaild token" xml:space="preserve">
-        <source>Invaild token</source>
+        <source>Invalid token</source>
         <target state="translated">Token tidak valid</target>
         <note/>
       </trans-unit>
       <trans-unit id="Invalid URL" xml:space="preserve">
         <source>Invalid URL</source>
         <target state="translated">URL tidak valid</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Join" xml:space="preserve">
+        <source>Join</source>
+        <target state="needs-review-l10n">Gabung</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Kit" xml:space="preserve">
+        <source>Kit</source>
+        <target state="needs-review-l10n">Kit</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Live" xml:space="preserve">
+        <source>Live</source>
+        <target state="needs-review-l10n">Siaran Langsung</target>
         <note/>
       </trans-unit>
       <trans-unit id="Loading" xml:space="preserve">
@@ -265,6 +325,11 @@
         <target state="translated">Tidak tersedia</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Now" xml:space="preserve">
+        <source>Now</source>
+        <target state="needs-review-l10n">Berlangsung</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="OK" xml:space="preserve">
         <source>OK</source>
         <target state="translated">OK</target>
@@ -285,8 +350,9 @@
         <target state="translated">Ruang OPass 2</target>
         <note/>
       </trans-unit>
-      <trans-unit id="OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?" xml:space="preserve">
-        <source>OPass can send you notification just before the session starts.\nWould you like to allow OPass notifications in Settings?</source>
+      <trans-unit id="OPass can send you notification just before the session starts.&#10;Would you like to allow OPass notifications in Settings?" xml:space="preserve">
+        <source>OPass can send you notification just before the session starts.
+Would you like to allow OPass notifications in Settings?</source>
         <target state="translated">OPass dapat mengirimkan notifikasi kepada Anda sesaat sebelum sesi dimulai.
 Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
         <note/>
@@ -328,11 +394,6 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
         <target state="translated">Lokasi</target>
         <note/>
       </trans-unit>
-      <trans-unit id="Please allow OPass to access your calendar under OPass in your device's settings." xml:space="preserve">
-        <source>Please allow OPass to access your calendar under OPass in your device's settings.</source>
-        <target state="translated">Harap izinkan OPass mengakses kalender Anda melalui pengaturan perangkat, pada bagian OPass.</target>
-        <note/>
-      </trans-unit>
       <trans-unit id="Please allow OPass to access your camera under OPass in your device's settings." xml:space="preserve">
         <source>Please allow OPass to access your camera under OPass in your device's settings.</source>
         <target state="translated">Harap izinkan OPass mengakses kamera Anda melalui pengaturan perangkat, pada bagian OPass.</target>
@@ -361,6 +422,16 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
       <trans-unit id="Privacy Policy" xml:space="preserve">
         <source>Privacy Policy</source>
         <target state="translated">Kebijakan Privasi</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Q&amp;A" xml:space="preserve">
+        <source>Q&amp;A</source>
+        <target state="needs-review-l10n">Tanya Jawab</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Recording" xml:space="preserve">
+        <source>Recording</source>
+        <target state="needs-review-l10n">Rekaman</target>
         <note/>
       </trans-unit>
       <trans-unit id="Refresh" xml:space="preserve">
@@ -418,9 +489,9 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
         <target state="translated">Cari</target>
         <note/>
       </trans-unit>
-      <trans-unit id="Search title" xml:space="preserve">
-        <source>Search title</source>
-        <target state="translated">Cari judul</target>
+      <trans-unit id="Search titles and speakers" xml:space="preserve">
+        <source>Search titles and speakers</source>
+        <target state="needs-review-l10n">Cari judul atau pembicara</target>
         <note/>
       </trans-unit>
       <trans-unit id="Select Event" xml:space="preserve">
@@ -453,9 +524,19 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
         <target state="translated">Bagikan</target>
         <note/>
       </trans-unit>
+      <trans-unit id="Show Token" xml:space="preserve">
+        <source>Show Token</source>
+        <target state="needs-review-l10n">Tampilkan Token</target>
+        <note/>
+      </trans-unit>
       <trans-unit id="Sign Out" xml:space="preserve">
         <source>Sign Out</source>
         <target state="translated">Keluar</target>
+        <note/>
+      </trans-unit>
+      <trans-unit id="Slides" xml:space="preserve">
+        <source>Slides</source>
+        <target state="needs-review-l10n">Salindia</target>
         <note/>
       </trans-unit>
       <trans-unit id="Something Went Wrong" xml:space="preserve">
@@ -479,7 +560,7 @@ Apakah Anda ingin mengizinkan notifikasi OPass di Pengaturan?</target>
         <note/>
       </trans-unit>
       <trans-unit id="THR" xml:space="preserve">
-        <source>THR</source>
+        <source>THU</source>
         <target state="translated">KAM</target>
         <note/>
       </trans-unit>
